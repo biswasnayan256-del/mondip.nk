@@ -1,0 +1,3833 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SmartQR Dine — Multi-Restaurant QR Ordering & Operations System</title>
+  <style>
+    /* =====================================================================
+       1. DESIGN TOKENS & HIGH-CONTRAST LIGHT SYSTEM
+       ===================================================================== */
+    :root {
+      --brand-primary: #ea580c;
+      --brand-hover: #c2410c;
+      --brand-light: #fff7ed;
+      --brand-border: #fed7aa;
+      --brand-text: #ea580c;
+      --bg-page: #f8fafc;
+      --bg-surface: #ffffff;
+      --bg-subtle: #f1f5f9;
+      --text-main: #0f172a;
+      --text-muted: #475569;
+      --border-line: #e2e8f0;
+      --radius-sm: 10px;
+      --radius-md: 14px;
+      --radius-lg: 20px;
+      --radius-xl: 24px;
+      --shadow-sm: 0 1px 3px rgba(15, 23, 42, 0.06);
+      --shadow-md: 0 10px 24px -6px rgba(15, 23, 42, 0.08);
+      --shadow-lg: 0 22px 44px -12px rgba(15, 23, 42, 0.16);
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      min-height: 100%;
+      background-color: var(--bg-page);
+      color: var(--text-main);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Helvetica, Arial, sans-serif;
+      line-height: 1.45;
+      overflow-x: hidden;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    button, input, select, textarea {
+      font-family: inherit;
+      color: inherit;
+    }
+
+    button {
+      cursor: pointer;
+      border: none;
+      background: transparent;
+      transition: transform 0.12s ease, background-color 0.15s ease, border-color 0.15s ease, opacity 0.15s ease;
+    }
+
+    button:active:not(:disabled) {
+      transform: scale(0.98);
+    }
+
+    button:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    input, select, textarea {
+      background-color: #ffffff;
+      border: 1.5px solid #cbd5e1;
+      border-radius: var(--radius-sm);
+      padding: 10px 12px;
+      font-size: 14px;
+      outline: none;
+      width: 100%;
+    }
+
+    input:focus, select:focus, textarea:focus {
+      border-color: var(--brand-primary);
+      box-shadow: 0 0 0 3px color-mix(in srgb, var(--brand-primary) 16%, transparent);
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+
+    /* =====================================================================
+       2. GLOBAL BROADCAST BANNER & TOP HEADER
+       ===================================================================== */
+    .broadcast-bar {
+      background: #0f172a;
+      color: #f8fafc;
+      padding: 8px 16px;
+      font-size: 12px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      border-bottom: 1px solid #1e293b;
+    }
+
+    .broadcast-pill {
+      background: var(--brand-primary);
+      color: #ffffff;
+      font-weight: 800;
+      font-size: 10px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .app-header {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background: #ffffff;
+      border-bottom: 1px solid var(--border-line);
+      box-shadow: var(--shadow-sm);
+    }
+
+    .app-header.dark-header {
+      background: #0f172a;
+      color: #ffffff;
+      border-bottom-color: #1e293b;
+    }
+
+    .app-header.dark-header .brand-subtitle {
+      color: #94a3b8;
+    }
+
+    .app-header.dark-header .owner-pill-tag {
+      background: #1e293b;
+      color: #e2e8f0;
+      border-color: #334155;
+    }
+
+    .app-header-inner {
+      max-width: 1320px;
+      margin: 0 auto;
+      padding: 12px 16px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .brand-lockup {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    .brand-icon-box {
+      width: 42px;
+      height: 42px;
+      border-radius: 12px;
+      background: var(--brand-primary);
+      color: #ffffff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      box-shadow: 0 4px 12px color-mix(in srgb, var(--brand-primary) 30%, transparent);
+    }
+
+    .brand-title-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .brand-name {
+      font-size: 17px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+
+    .owner-pill-tag {
+      font-size: 11px;
+      font-weight: 700;
+      background: #f1f5f9;
+      color: #334155;
+      border: 1px solid #cbd5e1;
+      padding: 2px 8px;
+      border-radius: 999px;
+    }
+
+    .brand-subtitle {
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .header-controls-right {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      width: 100%;
+    }
+
+    @media (min-width: 960px) {
+      .header-controls-right {
+        width: auto;
+      }
+    }
+
+    .role-nav {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 5px;
+      background: #f1f5f9;
+      padding: 4px;
+      border-radius: 14px;
+      border: 1px solid #e2e8f0;
+      width: 100%;
+    }
+
+    @media (min-width: 640px) {
+      .role-nav {
+        display: inline-flex;
+        width: auto;
+      }
+    }
+
+    .role-tab {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 8px 13px;
+      border-radius: 10px;
+      font-size: 12px;
+      font-weight: 700;
+      color: #475569;
+      white-space: nowrap;
+    }
+
+    .role-tab:hover {
+      background: #e2e8f0;
+      color: #0f172a;
+    }
+
+    .role-tab.active {
+      background: var(--brand-primary);
+      color: #ffffff;
+      box-shadow: 0 3px 10px color-mix(in srgb, var(--brand-primary) 32%, transparent);
+    }
+
+    .role-badge {
+      background: #ef4444;
+      color: #ffffff;
+      font-size: 10px;
+      font-weight: 800;
+      padding: 1px 6px;
+      border-radius: 999px;
+    }
+
+    .role-tab.active .role-badge {
+      background: #ffffff;
+      color: var(--brand-primary);
+    }
+
+    /* =====================================================================
+       3. MAIN CONTAINER, CARDS & BUTTONS
+       ===================================================================== */
+    .main-container {
+      max-width: 1320px;
+      margin: 0 auto;
+      padding: 20px 16px 72px;
+    }
+
+    .card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-line);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-sm);
+    }
+
+    .btn-primary {
+      background: var(--brand-primary);
+      color: #ffffff;
+      font-weight: 700;
+      border-radius: var(--radius-md);
+      padding: 10px 15px;
+      font-size: 13px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      box-shadow: 0 4px 12px color-mix(in srgb, var(--brand-primary) 24%, transparent);
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: var(--brand-hover);
+    }
+
+    .btn-secondary {
+      background: #f1f5f9;
+      color: #0f172a;
+      font-weight: 700;
+      border: 1px solid #cbd5e1;
+      border-radius: var(--radius-md);
+      padding: 9px 13px;
+      font-size: 12px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+
+    .btn-secondary:hover:not(:disabled) {
+      background: #e2e8f0;
+    }
+
+    .btn-success {
+      background: #059669;
+      color: #ffffff;
+      font-weight: 700;
+      border-radius: var(--radius-md);
+      padding: 9px 14px;
+      font-size: 12px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+
+    .btn-success:hover:not(:disabled) {
+      background: #047857;
+    }
+
+    .btn-danger-soft {
+      background: #fef2f2;
+      color: #dc2626;
+      border: 1px solid #fecaca;
+      font-weight: 700;
+      border-radius: var(--radius-sm);
+      padding: 7px 10px;
+      font-size: 12px;
+    }
+
+    .btn-danger-soft:hover:not(:disabled) {
+      background: #fee2e2;
+    }
+
+    .section-head-card {
+      padding: 18px 20px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      margin-bottom: 18px;
+    }
+
+    .section-title {
+      font-size: 20px;
+      font-weight: 800;
+      color: #0f172a;
+      letter-spacing: -0.02em;
+    }
+
+    .section-sub {
+      font-size: 13px;
+      color: #64748b;
+      margin-top: 3px;
+    }
+
+    .status-badge {
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 800;
+      border: 1px solid transparent;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .st-pending { background: #fef3c7; color: #92400e; border-color: #fde68a; }
+    .st-preparing { background: #ffedd5; color: #9a3412; border-color: #fed7aa; }
+    .st-ready { background: #d1fae5; color: #065f46; border-color: #a7f3d0; }
+    .st-served { background: #f1f5f9; color: #334155; border-color: #cbd5e1; }
+
+    /* =====================================================================
+       4. CUSTOMER QR VIEW
+       ===================================================================== */
+    .customer-layout {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 24px;
+      align-items: start;
+    }
+
+    @media (min-width: 980px) {
+      .customer-layout {
+        grid-template-columns: minmax(0, 540px) minmax(0, 1fr);
+      }
+    }
+
+    .phone-frame {
+      background: #ffffff;
+      border: 1.5px solid #cbd5e1;
+      border-radius: 28px;
+      overflow: hidden;
+      box-shadow: var(--shadow-lg);
+      width: 100%;
+    }
+
+    .cust-hero {
+      background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+      color: #ffffff;
+      padding: 20px;
+    }
+
+    .cust-hero-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 14px;
+    }
+
+    .live-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(16, 185, 129, 0.18);
+      border: 1px solid rgba(52, 211, 153, 0.4);
+      color: #6ee7b7;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 999px;
+      margin-bottom: 8px;
+    }
+
+    .live-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #34d399;
+    }
+
+    .cust-rest-title {
+      font-size: 21px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      line-height: 1.2;
+    }
+
+    .cust-rest-sub {
+      font-size: 12px;
+      color: #cbd5e1;
+      margin-top: 4px;
+    }
+
+    .cust-qr-box {
+      background: rgba(255, 255, 255, 0.12);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      border-radius: 16px;
+      padding: 8px;
+      text-align: center;
+      flex-shrink: 0;
+    }
+
+    .cust-mini-qr {
+      width: 48px;
+      height: 48px;
+      margin: 0 auto 6px;
+      background: #ffffff;
+      border-radius: 10px;
+      padding: 4px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+
+    .cust-table-select {
+      background: var(--brand-primary);
+      color: #ffffff;
+      border: none;
+      border-radius: 8px;
+      padding: 5px 8px;
+      font-size: 12px;
+      font-weight: 700;
+      max-width: 128px;
+    }
+
+    .cust-quick-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-top: 16px;
+      padding-top: 14px;
+      border-top: 1px solid rgba(255, 255, 255, 0.14);
+    }
+
+    .cust-quick-btn {
+      background: rgba(255, 255, 255, 0.12);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      color: #ffffff;
+      border-radius: 12px;
+      padding: 10px 12px;
+      font-size: 13px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+    }
+
+    .cust-quick-btn:hover {
+      background: rgba(255, 255, 255, 0.2);
+    }
+
+    .cust-order-banner {
+      background: var(--brand-light);
+      border-bottom: 1px solid var(--brand-border);
+      padding: 12px 18px;
+    }
+
+    .progress-track {
+      width: 100%;
+      height: 8px;
+      background: #e2e8f0;
+      border-radius: 999px;
+      overflow: hidden;
+      margin-top: 8px;
+    }
+
+    .progress-fill {
+      height: 100%;
+      background: var(--brand-primary);
+      border-radius: 999px;
+      transition: width 0.35s ease;
+    }
+
+    .cust-filter-bar {
+      padding: 14px 16px;
+      background: #ffffff;
+      border-bottom: 1px solid var(--border-line);
+    }
+
+    .search-wrap {
+      position: relative;
+      margin-bottom: 10px;
+    }
+
+    .search-icon {
+      position: absolute;
+      left: 12px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: #64748b;
+      pointer-events: none;
+      display: flex;
+    }
+
+    .search-input {
+      padding-left: 38px;
+      background: #f8fafc;
+    }
+
+    .category-row {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding-bottom: 2px;
+    }
+
+    .cat-pill {
+      flex-shrink: 0;
+      padding: 7px 14px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      background: #f1f5f9;
+      color: #334155;
+    }
+
+    .cat-pill:hover {
+      background: #e2e8f0;
+    }
+
+    .cat-pill.active {
+      background: #0f172a;
+      color: #ffffff;
+    }
+
+    .cust-menu-list {
+      padding: 14px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      max-height: 470px;
+      overflow-y: auto;
+      background: #f8fafc;
+    }
+
+    .layout-compact .cust-menu-list {
+      display: grid;
+      grid-template-columns: 1fr;
+    }
+
+    @media (min-width: 480px) {
+      .layout-compact .cust-menu-list {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+
+    .dish-card {
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 16px;
+      padding: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .layout-classic .dish-card {
+      border-radius: 8px;
+      border-left: 4px solid var(--brand-primary);
+    }
+
+    .dish-card.sold-out {
+      opacity: 0.62;
+    }
+
+    .dish-left {
+      display: flex;
+      align-items: flex-start;
+      gap: 11px;
+      min-width: 0;
+    }
+
+    .dish-emoji-box {
+      width: 46px;
+      height: 46px;
+      border-radius: 13px;
+      background: var(--brand-light);
+      border: 1px solid var(--brand-border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 21px;
+      flex-shrink: 0;
+    }
+
+    .diet-dot {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 15px;
+      height: 15px;
+      border-radius: 4px;
+      flex-shrink: 0;
+    }
+
+    .diet-dot.veg { border: 1.5px solid #16a34a; }
+    .diet-dot.veg span { width: 7px; height: 7px; border-radius: 50%; background: #16a34a; }
+    .diet-dot.nonveg { border: 1.5px solid #dc2626; }
+    .diet-dot.nonveg span { width: 7px; height: 7px; border-radius: 50%; background: #dc2626; }
+
+    .dish-title {
+      font-size: 13.5px;
+      font-weight: 800;
+      color: #0f172a;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .dish-desc {
+      font-size: 11.5px;
+      color: #64748b;
+      margin-top: 2px;
+    }
+
+    .dish-meta {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-top: 6px;
+      font-size: 11.5px;
+    }
+
+    .dish-price {
+      font-weight: 800;
+      color: #0f172a;
+      font-size: 13.5px;
+    }
+
+    .add-btn {
+      background: var(--brand-light);
+      color: var(--brand-text);
+      border: 1.5px solid var(--brand-border);
+      font-weight: 800;
+      font-size: 12px;
+      padding: 8px 13px;
+      border-radius: 12px;
+      white-space: nowrap;
+    }
+
+    .qty-stepper {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--brand-primary);
+      color: #ffffff;
+      border-radius: 12px;
+      padding: 6px 10px;
+      font-size: 13px;
+      font-weight: 800;
+    }
+
+    .qty-stepper button {
+      color: #ffffff;
+      font-size: 15px;
+      font-weight: 800;
+      width: 20px;
+      height: 20px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .cust-bottom-bar {
+      padding: 14px 16px;
+      background: #ffffff;
+      border-top: 1px solid var(--border-line);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    @media (min-width: 520px) {
+      .cust-bottom-bar {
+        flex-direction: row;
+        align-items: center;
+      }
+    }
+
+    .cust-side-panel {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .guide-step {
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      padding: 12px;
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 14px;
+    }
+
+    .guide-num {
+      width: 26px;
+      height: 26px;
+      border-radius: 999px;
+      background: var(--brand-primary);
+      color: #ffffff;
+      font-size: 12px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    /* =====================================================================
+       5. KITCHEN / STAFF, OWNER & SYSTEM OPERATOR GRIDS
+       ===================================================================== */
+    .kds-alerts-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-bottom: 18px;
+    }
+
+    .waiter-alert-banner {
+      background: #fffbeb;
+      border: 1.5px solid #f59e0b;
+      color: #78350f;
+      border-radius: 16px;
+      padding: 14px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .cards-grid-3 {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 16px;
+    }
+
+    @media (min-width: 640px) {
+      .cards-grid-3 {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+
+    @media (min-width: 1024px) {
+      .cards-grid-3 {
+        grid-template-columns: repeat(3, 1fr);
+      }
+    }
+
+    .ticket-card {
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 14px;
+    }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+
+    @media (min-width: 1024px) {
+      .kpi-grid {
+        grid-template-columns: repeat(4, 1fr);
+        gap: 16px;
+      }
+    }
+
+    .kpi-card {
+      padding: 16px 18px;
+    }
+
+    .kpi-label {
+      font-size: 12px;
+      font-weight: 700;
+      color: #64748b;
+    }
+
+    .kpi-value {
+      font-size: 23px;
+      font-weight: 900;
+      color: #0f172a;
+      margin-top: 4px;
+    }
+
+    .kpi-hint {
+      font-size: 11px;
+      font-weight: 700;
+      color: #059669;
+      margin-top: 4px;
+    }
+
+    .subtabs-bar {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding: 6px;
+      background: #ffffff;
+      border: 1px solid var(--border-line);
+      border-radius: 16px;
+      margin-bottom: 18px;
+    }
+
+    .subtab-btn {
+      flex-shrink: 0;
+      padding: 9px 15px;
+      border-radius: 12px;
+      font-size: 12.5px;
+      font-weight: 700;
+      color: #475569;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .subtab-btn:hover {
+      background: #f1f5f9;
+      color: #0f172a;
+    }
+
+    .subtab-btn.active {
+      background: #0f172a;
+      color: #ffffff;
+    }
+
+    .table-card.paused {
+      opacity: 0.65;
+      background: #f8fafc;
+    }
+
+    .table-qr-thumb {
+      width: 66px;
+      height: 66px;
+      background: #ffffff;
+      border: 1.5px solid #cbd5e1;
+      border-radius: 12px;
+      padding: 4px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      cursor: pointer;
+    }
+
+    .settings-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 16px;
+    }
+
+    @media (min-width: 768px) {
+      .settings-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+
+    .settings-box {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 16px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 11px;
+    }
+
+    .field-group {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .field-label {
+      font-size: 12px;
+      font-weight: 700;
+      color: #334155;
+    }
+
+    .cred-box {
+      background: #f8fafc;
+      border: 1px dashed #94a3b8;
+      border-radius: 12px;
+      padding: 10px 12px;
+      font-size: 12px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    /* =====================================================================
+       6. MODALS & TOAST
+       ===================================================================== */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      background: rgba(15, 23, 42, 0.58);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .modal-panel {
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 24px;
+      width: 100%;
+      max-width: 480px;
+      max-height: 90vh;
+      overflow-y: auto;
+      padding: 22px;
+      box-shadow: var(--shadow-lg);
+    }
+
+    .modal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+
+    .modal-close-btn {
+      width: 34px;
+      height: 34px;
+      border-radius: 999px;
+      background: #f1f5f9;
+      color: #334155;
+      font-weight: 800;
+      font-size: 14px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .modal-close-btn:hover {
+      background: #e2e8f0;
+    }
+
+    .toast-banner {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      z-index: 70;
+      width: min(390px, calc(100vw - 32px));
+      background: #0f172a;
+      color: #ffffff;
+      border-radius: 16px;
+      padding: 14px 16px;
+      box-shadow: var(--shadow-lg);
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+    }
+
+    @media print {
+      body * {
+        visibility: hidden;
+      }
+      #qr-print-area, #qr-print-area * {
+        visibility: visible;
+      }
+      #qr-print-area {
+        position: fixed;
+        left: 50%;
+        top: 50%;
+        transform: translate(-50%, -50%);
+        border: 2px solid #0f172a;
+        border-radius: 20px;
+        padding: 24px;
+        background: #ffffff;
+      }
+    }
+  </style>
+</head>
+<body>
+  <!-- =====================================================================
+       GLOBAL SYSTEM BROADCAST BANNER
+       ===================================================================== -->
+  <div id="global-broadcast-bar" class="broadcast-bar">
+    <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+      <span class="broadcast-pill" id="broadcast-version-pill">v2.4 LIVE</span>
+      <span id="broadcast-message-text">SmartQR Multi-Restaurant Engine Active — Instant QR Menu, KDS &amp; RBAC Portals Ready.</span>
+    </div>
+    <div id="active-session-pill" style="font-weight: 700; color: #93c5fd;">
+      Session: Guest Preview (Direct Role Switch Enabled)
+    </div>
+  </div>
+
+  <!-- =====================================================================
+       TOP NAVIGATION HEADER (BRAND + ACTIVE OUTLET + ROLE SWITCHER + LOGIN)
+       ===================================================================== -->
+  <header id="app-header" class="app-header">
+    <div class="app-header-inner">
+      <div class="brand-lockup">
+        <div class="brand-icon-box" aria-hidden="true">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+            <rect x="3" y="3" width="6" height="6" rx="1.2"></rect>
+            <rect x="15" y="3" width="6" height="6" rx="1.2"></rect>
+            <rect x="3" y="15" width="6" height="6" rx="1.2"></rect>
+            <path d="M15 15h2v2h-2zM19 15h2v2h-2zM15 19h2v2h-2zM19 19h2v2h-2zM12 5v4M5 12h4M12 14v7"></path>
+          </svg>
+        </div>
+        <div>
+          <div class="brand-title-row">
+            <span class="brand-name" id="top-brand-name">Saffron &amp; Spice Bistro</span>
+            <span class="owner-pill-tag" id="top-owner-badge">Owner: Vikram Nair</span>
+          </div>
+          <p class="brand-subtitle" id="top-brand-sub">Multi-Restaurant QR Ordering • KDS • Owner • Operator</p>
+        </div>
+      </div>
+
+      <div class="header-controls-right">
+        <div id="header-restaurant-switcher" style="min-width: 175px;">
+          <label for="active-restaurant-select" class="hidden">Active Restaurant</label>
+          <select id="active-restaurant-select" style="padding: 8px 10px; font-size: 12px; font-weight: 700;" onchange="switchActiveRestaurant(this.value)"></select>
+        </div>
+
+        <nav id="role-nav-bar" class="role-nav" aria-label="View Switcher">
+          <button type="button" id="tab-customer" class="role-tab active" onclick="switchRole('customer')">
+            <span>📱</span>
+            <span>Customer QR</span>
+          </button>
+          <button type="button" id="tab-kitchen" class="role-tab" onclick="switchRole('kitchen')">
+            <span>👨‍🍳</span>
+            <span id="staff-tab-label">Kitchen / Staff</span>
+            <span id="kds-badge" class="role-badge">2</span>
+          </button>
+          <button type="button" id="tab-owner" class="role-tab" onclick="switchRole('owner')">
+            <span>🏪</span>
+            <span>Owner Panel</span>
+          </button>
+          <button type="button" id="tab-operator" class="role-tab" onclick="switchRole('operator')">
+            <span>🛡️</span>
+            <span>System Operator</span>
+          </button>
+        </nav>
+
+        <button type="button" id="auth-action-btn" class="btn-secondary" onclick="openLoginModal()">
+          <span>🔐</span>
+          <span id="auth-action-label">Login / Roles</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="main-container">
+    <!-- ===================================================================
+         VIEW 1: CUSTOMER QR MENU, ORDERING & BILLING
+         =================================================================== -->
+    <section id="view-customer" class="view-section">
+      <div class="customer-layout">
+        <div class="phone-frame">
+          <div class="cust-hero">
+            <div class="cust-hero-top">
+              <div>
+                <div class="live-pill">
+                  <span class="live-dot"></span>
+                  <span id="cust-table-zone-label">Main Dining • 4 Seats • QR Live</span>
+                </div>
+                <h1 class="cust-rest-title" id="cust-restaurant-name">Saffron &amp; Spice Bistro</h1>
+                <p class="cust-rest-sub" id="cust-restaurant-tagline">Freshly prepared • No waiter wait time</p>
+              </div>
+
+              <div class="cust-qr-box">
+                <div id="cust-mini-qr" class="cust-mini-qr" title="Tap to view QR Tent Card" onclick="openQrCardModal(selectedTable)"></div>
+                <label for="table-selector" class="hidden">Select Table</label>
+                <select id="table-selector" class="cust-table-select" onchange="changeCustomerTable(this.value)"></select>
+              </div>
+            </div>
+
+            <div class="cust-quick-actions">
+              <button type="button" id="btn-call-waiter" class="cust-quick-btn" onclick="callWaiter()">
+                <span>🔔</span>
+                <span>Call Waiter</span>
+              </button>
+              <button type="button" id="btn-wifi-modal" class="cust-quick-btn" onclick="openWifiModal()">
+                <span>📶</span>
+                <span>Free Wi-Fi</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Live Kitchen Progress Banner -->
+          <div id="customer-active-order-banner" class="cust-order-banner hidden"></div>
+
+          <!-- Search & Categories -->
+          <div class="cust-filter-bar">
+            <div class="search-wrap">
+              <span class="search-icon" aria-hidden="true">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                  <circle cx="11" cy="11" r="7"></circle>
+                  <path d="M21 21l-4.35-4.35"></path>
+                </svg>
+              </span>
+              <input type="search" id="menu-search" class="search-input" placeholder="Search dishes, starters, drinks..." oninput="renderCustomerMenu()" />
+            </div>
+            <div id="category-pills" class="category-row no-scrollbar"></div>
+          </div>
+
+          <!-- Menu List -->
+          <div id="customer-menu-list" class="cust-menu-list"></div>
+
+          <!-- Bottom Bar -->
+          <div id="customer-bottom-bar" class="cust-bottom-bar">
+            <button type="button" id="btn-view-bill" class="btn-secondary" style="flex: 0.85;" onclick="openBillModal()">
+              <span>🧾</span>
+              <span id="bill-btn-label">View Bill (₹0)</span>
+            </button>
+            <button type="button" id="btn-open-cart" class="btn-primary" style="flex: 1.15; justify-content: space-between;" onclick="openCartModal()">
+              <span id="cart-count-badge">0 Items</span>
+              <span>Place Order →</span>
+              <span id="cart-total-badge">₹0</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Side Guide & Direct QR Scan Link Card -->
+        <div class="cust-side-panel">
+          <div class="card" style="padding: 20px;">
+            <h2 class="section-title">Smart QR Table Experience</h2>
+            <p class="section-sub" style="margin-bottom: 14px;">Test any table (Table 01..08+) or open a direct QR scan deep-link.</p>
+
+            <div style="display: flex; flex-direction: column; gap: 10px; margin-bottom: 16px;">
+              <div class="guide-step">
+                <span class="guide-num">1</span>
+                <div>
+                  <strong style="font-size: 13.5px; display: block;">Scan Table QR or Switch Table</strong>
+                  <p style="font-size: 12px; color: #64748b; margin-top: 2px;">Each table has a unique QR code with <code>?rest=&lt;slug&gt;&amp;table=&lt;id&gt;</code> deep-linking.</p>
+                </div>
+              </div>
+              <div class="guide-step">
+                <span class="guide-num">2</span>
+                <div>
+                  <strong style="font-size: 13.5px; display: block;">Order &amp; Track Kitchen Live</strong>
+                  <p style="font-size: 12px; color: #64748b; margin-top: 2px;">Orders appear instantly in <strong>Kitchen / Staff</strong>; paid orders automatically disappear from staff screens.</p>
+                </div>
+              </div>
+              <div class="guide-step">
+                <span class="guide-num">3</span>
+                <div>
+                  <strong style="font-size: 13.5px; display: block;">Digital Bill, Payment &amp; Google Review</strong>
+                  <p style="font-size: 12px; color: #64748b; margin-top: 2px;">Includes GST &amp; service tax breakdown, UPI/Card/Cash/Counter payment, and Google Review prompt.</p>
+                </div>
+              </div>
+            </div>
+
+            <div class="cred-box">
+              <div>
+                <div style="font-weight: 800; color: #0f172a;">Deep-Link QR URL for <span id="guide-active-table-label">Table 01</span></div>
+                <div id="guide-deeplink-text" style="font-family: monospace; font-size: 11px; color: #334155; word-break: break-all; margin-top: 2px;"></div>
+              </div>
+              <div style="display: flex; gap: 6px;">
+                <button type="button" class="btn-secondary" onclick="copyCurrentDeepLink()">Copy Link</button>
+                <button type="button" class="btn-primary" onclick="simulateQrScan(selectedTable)">Simulate Scan</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="card" style="padding: 18px;">
+            <strong style="font-size: 14px; display: block; margin-bottom: 8px;">Demo Login Accounts (Click to Quick-Fill)</strong>
+            <div style="display: grid; grid-template-columns: 1fr; gap: 8px; font-size: 12px;">
+              <div class="cred-box">
+                <span><strong>System Operator:</strong> <code>admin</code> / <code>admin123</code></span>
+                <button type="button" class="btn-secondary" style="padding: 5px 10px;" onclick="quickDemoLogin('admin', 'admin123')">Login</button>
+              </div>
+              <div class="cred-box">
+                <span><strong>Restaurant Owner:</strong> <code>spice_owner</code> / <code>spice123</code></span>
+                <button type="button" class="btn-secondary" style="padding: 5px 10px;" onclick="quickDemoLogin('spice_owner', 'spice123')">Login</button>
+              </div>
+              <div class="cred-box">
+                <span><strong>Kitchen Only:</strong> <code>chef_amit</code> / <code>chef123</code></span>
+                <button type="button" class="btn-secondary" style="padding: 5px 10px;" onclick="quickDemoLogin('chef_amit', 'chef123')">Login</button>
+              </div>
+              <div class="cred-box">
+                <span><strong>Cashier &amp; Waiter:</strong> <code>rahul_staff</code> / <code>staff123</code></span>
+                <button type="button" class="btn-secondary" style="padding: 5px 10px;" onclick="quickDemoLogin('rahul_staff', 'staff123')">Login</button>
+              </div>
+              <div class="cred-box">
+                <span><strong>Full Staff:</strong> <code>priya_staff</code> / <code>priya123</code></span>
+                <button type="button" class="btn-secondary" style="padding: 5px 10px;" onclick="quickDemoLogin('priya_staff', 'priya123')">Login</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================
+         VIEW 2: KITCHEN DISPLAY SYSTEM & STAFF PORTAL
+         =================================================================== -->
+    <section id="view-kitchen" class="view-section hidden">
+      <div class="card section-head-card">
+        <div>
+          <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+            <h2 class="section-title" id="kds-heading-title">Kitchen Display &amp; Staff Console</h2>
+            <span id="kds-staff-role-badge" class="status-badge st-preparing">Staff Mode: Full Staff</span>
+          </div>
+          <p class="section-sub" id="kds-heading-sub">Live unpaid orders &amp; waiter calls. Paid orders are hidden from staff for customer privacy.</p>
+        </div>
+        <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+          <button type="button" id="kds-filter-unpaid" class="btn-primary" style="padding: 8px 13px; font-size: 12px;" onclick="setKdsFilter('unpaid')">Active / Unpaid</button>
+          <button type="button" id="kds-filter-ready" class="btn-secondary" style="padding: 8px 13px; font-size: 12px;" onclick="setKdsFilter('ready')">Ready to Serve</button>
+          <button type="button" class="btn-secondary" style="padding: 8px 13px; font-size: 12px;" onclick="openLoginModal()">Switch Staff Role</button>
+        </div>
+      </div>
+
+      <div id="kds-waiter-alerts" class="kds-alerts-stack hidden"></div>
+      <div id="kds-orders-grid" class="cards-grid-3"></div>
+    </section>
+
+    <!-- ===================================================================
+         VIEW 3: OWNER PANEL & FULL CUSTOMIZATION
+         =================================================================== -->
+    <section id="view-owner" class="view-section hidden">
+      <div class="card section-head-card">
+        <div>
+          <h2 class="section-title">Restaurant Owner Control Studio</h2>
+          <p class="section-sub" id="owner-welcome-line">Managing <strong>Saffron &amp; Spice Bistro</strong> • Owner: <strong>Vikram Nair</strong></p>
+        </div>
+        <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+          <button type="button" class="btn-secondary" onclick="openQuickBrandOwnerModal()">
+            <span>✏️</span>
+            <span>Edit Restaurant &amp; Owner</span>
+          </button>
+          <button type="button" class="btn-secondary" onclick="resetDemoData()">
+            <span>↺</span>
+            <span>Reset Demo</span>
+          </button>
+          <button type="button" class="btn-success" onclick="sendWhatsAppReport()">
+            <span>📲</span>
+            <span>WhatsApp Daily Report</span>
+          </button>
+        </div>
+      </div>
+
+      <div id="owner-kpi-grid" class="kpi-grid"></div>
+
+      <div class="subtabs-bar no-scrollbar" role="tablist">
+        <button type="button" id="otab-tables" class="subtab-btn active" onclick="switchOwnerTab('tables')">
+          <span>🪑</span>
+          <span>Tables &amp; QR Tent Cards</span>
+          <span id="owner-table-count-pill" class="role-badge" style="background: #334155; color: #fff;">8</span>
+        </button>
+        <button type="button" id="otab-menu" class="subtab-btn" onclick="switchOwnerTab('menu')">
+          <span>🍽️</span>
+          <span>Menu, Categories &amp; Stock</span>
+        </button>
+        <button type="button" id="otab-orders" class="subtab-btn" onclick="switchOwnerTab('orders')">
+          <span>🧾</span>
+          <span>Active &amp; Settled History</span>
+        </button>
+        <button type="button" id="otab-staff" class="subtab-btn" onclick="switchOwnerTab('staff')">
+          <span>👥</span>
+          <span>Staff IDs &amp; Passwords</span>
+        </button>
+        <button type="button" id="otab-branding" class="subtab-btn" onclick="switchOwnerTab('branding')">
+          <span>🎨</span>
+          <span>Branding, Tax &amp; Links</span>
+        </button>
+      </div>
+
+      <!-- Owner Subpanel 1: Tables & QR Tent Cards -->
+      <div id="owner-panel-tables" class="owner-subpanel">
+        <div class="card section-head-card">
+          <div>
+            <h3 style="font-size: 16px; font-weight: 800;">Floor Tables &amp; Printable QR Tent Cards</h3>
+            <p class="section-sub">Add, edit, pause/activate, or delete tables and download/print QR codes.</p>
+          </div>
+          <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+            <button type="button" class="btn-secondary" onclick="openBulkAddTablesModal()">+ Bulk Add Tables</button>
+            <button type="button" class="btn-primary" onclick="openTableFormModal()">+ Add Table</button>
+          </div>
+        </div>
+        <div id="owner-tables-grid" class="cards-grid-3"></div>
+      </div>
+
+      <!-- Owner Subpanel 2: Menu, Categories & Stock -->
+      <div id="owner-panel-menu" class="owner-subpanel hidden">
+        <div class="card" style="padding: 18px; margin-bottom: 16px;">
+          <div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px;">
+            <div>
+              <h3 style="font-size: 15px; font-weight: 800;">Menu Categories</h3>
+              <p class="section-sub">Add or remove categories shown on the customer QR menu.</p>
+            </div>
+            <div style="display: flex; gap: 8px; width: min(360px, 100%);">
+              <input type="text" id="new-category-input" placeholder="e.g., Tandoor Specials" />
+              <button type="button" class="btn-secondary" style="white-space: nowrap;" onclick="addNewCategory()">+ Add</button>
+            </div>
+          </div>
+          <div id="owner-categories-pills" style="display: flex; flex-wrap: wrap; gap: 8px;"></div>
+        </div>
+
+        <div class="card" style="overflow: hidden;">
+          <div style="padding: 16px 18px; border-bottom: 1px solid var(--border-line); display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px;">
+            <div>
+              <h3 style="font-size: 16px; font-weight: 800;">Menu Dishes (<span id="owner-dish-total">0</span>)</h3>
+              <p class="section-sub">Toggle In Stock / Sold Out instantaneously or edit/delete dishes.</p>
+            </div>
+            <button type="button" class="btn-primary" onclick="openDishFormModal()">+ Add Dish</button>
+          </div>
+          <div id="owner-dishes-list"></div>
+        </div>
+      </div>
+
+      <!-- Owner Subpanel 3: Active & Settled History -->
+      <div id="owner-panel-orders" class="owner-subpanel hidden">
+        <div class="card" style="padding: 18px;">
+          <div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 14px;">
+            <div>
+              <h3 style="font-size: 16px; font-weight: 800;">All Customer Orders &amp; Settled Revenue Log</h3>
+              <p class="section-sub">Full history visible only to the Owner &amp; System Operator (hidden from Staff).</p>
+            </div>
+          </div>
+          <div id="owner-orders-list" style="display: flex; flex-direction: column; gap: 10px;"></div>
+        </div>
+      </div>
+
+      <!-- Owner Subpanel 4: Staff IDs & Passwords -->
+      <div id="owner-panel-staff" class="owner-subpanel hidden">
+        <div class="card section-head-card">
+          <div>
+            <h3 style="font-size: 16px; font-weight: 800;">Staff Credentials &amp; Role Permissions</h3>
+            <p class="section-sub">Create Staff Login ID &amp; Password for <strong>Kitchen Only</strong>, <strong>Cashier &amp; Waiter</strong>, or <strong>Full Staff</strong>.</p>
+          </div>
+          <button type="button" class="btn-primary" onclick="openStaffFormModal()">+ Create Staff Account</button>
+        </div>
+        <div id="owner-staff-grid" class="cards-grid-3"></div>
+      </div>
+
+      <!-- Owner Subpanel 5: Branding, Tax & Links -->
+      <div id="owner-panel-branding" class="owner-subpanel hidden">
+        <div class="card" style="padding: 20px;">
+          <div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding-bottom: 16px; border-bottom: 1px solid var(--border-line); margin-bottom: 18px;">
+            <div>
+              <h3 style="font-size: 17px; font-weight: 800;">Restaurant Identity, Tax, Wi-Fi &amp; Review Links</h3>
+              <p class="section-sub">Saved automatically to <code>localStorage</code> and reflected across Customer QR, Bills, and Reports.</p>
+            </div>
+            <button type="button" class="btn-primary" onclick="saveFullSettingsFromTab()">Save Settings ✓</button>
+          </div>
+
+          <div class="settings-grid">
+            <div class="settings-box">
+              <strong style="font-size: 14px;">🏪 Restaurant &amp; Owner Identity</strong>
+              <div class="field-group">
+                <label class="field-label" for="set-rest-name">Restaurant Name</label>
+                <input type="text" id="set-rest-name" />
+              </div>
+              <div class="field-group">
+                <label class="field-label" for="set-owner-name">Owner Name</label>
+                <input type="text" id="set-owner-name" />
+              </div>
+              <div class="field-group">
+                <label class="field-label" for="set-rest-tagline">Tagline</label>
+                <input type="text" id="set-rest-tagline" />
+              </div>
+              <div class="field-group">
+                <label class="field-label" for="set-theme-color">Brand Accent Color</label>
+                <select id="set-theme-color" onchange="previewThemeColor(this.value)">
+                  <option value="orange">Saffron Orange (#ea580c)</option>
+                  <option value="emerald">Emerald Herb (#059669)</option>
+                  <option value="blue">Royal Blue (#2563eb)</option>
+                  <option value="rose">Crimson Spice (#e11d48)</option>
+                  <option value="violet">Velvet Plum (#7c3aed)</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="settings-box">
+              <strong style="font-size: 14px;">💰 Currency, Tax &amp; Service Charge</strong>
+              <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px;">
+                <div class="field-group">
+                  <label class="field-label" for="set-currency">Currency</label>
+                  <select id="set-currency">
+                    <option value="₹">₹ (INR)</option>
+                    <option value="$">$ (USD)</option>
+                    <option value="€">€ (EUR)</option>
+                    <option value="£">£ (GBP)</option>
+                  </select>
+                </div>
+                <div class="field-group">
+                  <label class="field-label" for="set-tax-pct">Tax / GST (%)</label>
+                  <input type="number" step="0.5" min="0" max="40" id="set-tax-pct" />
+                </div>
+                <div class="field-group">
+                  <label class="field-label" for="set-service-pct">Service (%)</label>
+                  <input type="number" step="0.5" min="0" max="25" id="set-service-pct" />
+                </div>
+              </div>
+              <div class="field-group">
+                <label class="field-label" for="set-base-url">QR Deep-Link Base URL (Optional)</label>
+                <input type="text" id="set-base-url" placeholder="https://sites.google.com/view/your-qr-dine" />
+              </div>
+            </div>
+
+            <div class="settings-box">
+              <strong style="font-size: 14px;">📶 Guest Wi-Fi Credentials</strong>
+              <div class="field-group">
+                <label class="field-label" for="set-wifi-ssid">Wi-Fi SSID</label>
+                <input type="text" id="set-wifi-ssid" />
+              </div>
+              <div class="field-group">
+                <label class="field-label" for="set-wifi-pass">Wi-Fi Password</label>
+                <input type="text" id="set-wifi-pass" />
+              </div>
+            </div>
+
+            <div class="settings-box">
+              <strong style="font-size: 14px;">🔗 WhatsApp &amp; Google Review Link</strong>
+              <div class="field-group">
+                <label class="field-label" for="set-whatsapp-num">Owner WhatsApp Number</label>
+                <input type="text" id="set-whatsapp-num" placeholder="919876543210" />
+              </div>
+              <div class="field-group">
+                <label class="field-label" for="set-google-review-url">Google Review URL</label>
+                <input type="url" id="set-google-review-url" placeholder="https://search.google.com/local/writereview" />
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================
+         VIEW 4: SYSTEM OPERATOR / SUPER ADMIN
+         =================================================================== -->
+    <section id="view-operator" class="view-section hidden">
+      <div class="card section-head-card">
+        <div>
+          <h2 class="section-title">System Operator / Super Admin Console</h2>
+          <p class="section-sub">Onboard multiple restaurants with Owner Login IDs &amp; Passwords, switch active outlets, and push global updates.</p>
+        </div>
+        <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+          <button type="button" class="btn-primary" onclick="openRestaurantFormModal()">+ Add Restaurant &amp; Owner ID</button>
+        </div>
+      </div>
+
+      <div id="operator-kpi-grid" class="kpi-grid"></div>
+
+      <div class="subtabs-bar no-scrollbar" role="tablist">
+        <button type="button" id="optab-restaurants" class="subtab-btn active" onclick="switchOperatorTab('restaurants')">
+          <span>🏬</span>
+          <span>Restaurants &amp; Owner Credentials</span>
+        </button>
+        <button type="button" id="optab-global" class="subtab-btn" onclick="switchOperatorTab('global')">
+          <span>🌐</span>
+          <span>Global Redesign, Features &amp; Broadcast</span>
+        </button>
+      </div>
+
+      <!-- Operator Subpanel 1: Multi-Restaurant Directory -->
+      <div id="operator-panel-restaurants" class="operator-subpanel">
+        <div id="operator-restaurants-grid" class="cards-grid-3"></div>
+      </div>
+
+      <!-- Operator Subpanel 2: Global Redesign & Broadcast -->
+      <div id="operator-panel-global" class="operator-subpanel hidden">
+        <div class="card" style="padding: 20px;">
+          <div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding-bottom: 16px; border-bottom: 1px solid var(--border-line); margin-bottom: 18px;">
+            <div>
+              <h3 style="font-size: 17px; font-weight: 800;">Global Redesign &amp; System-Wide Broadcast</h3>
+              <p class="section-sub">Changes here apply across the platform and update the live top broadcast bar.</p>
+            </div>
+            <button type="button" class="btn-primary" onclick="pushGlobalSystemUpdate()">Push Global Update ✓</button>
+          </div>
+
+          <div class="settings-grid">
+            <div class="settings-box">
+              <strong style="font-size: 14px;">🎨 Layout Preset &amp; Header Style</strong>
+              <div class="field-group">
+                <label class="field-label" for="global-layout-preset">Customer Menu Layout Preset</label>
+                <select id="global-layout-preset">
+                  <option value="modern">Modern Card (Single Column)</option>
+                  <option value="classic">Classic Bistro (Accent Border)</option>
+                  <option value="compact">Compact 2-Column Dish Grid</option>
+                </select>
+              </div>
+              <label style="display: flex; align-items: center; justify-content: space-between; background: #ffffff; border: 1px solid #cbd5e1; border-radius: 12px; padding: 10px 12px; font-size: 13px; font-weight: 700;">
+                <span>Dark Slate Top Navigation Bar</span>
+                <input type="checkbox" id="global-dark-header" style="width: 18px; height: 18px;" />
+              </label>
+              <label style="display: flex; align-items: center; justify-content: space-between; background: #ffffff; border: 1px solid #cbd5e1; border-radius: 12px; padding: 10px 12px; font-size: 13px; font-weight: 700;">
+                <span>Enable Call Waiter &amp; Free Wi-Fi Buttons</span>
+                <input type="checkbox" id="global-guest-tools" checked style="width: 18px; height: 18px;" />
+              </label>
+              <label style="display: flex; align-items: center; justify-content: space-between; background: #ffffff; border: 1px solid #cbd5e1; border-radius: 12px; padding: 10px 12px; font-size: 13px; font-weight: 700;">
+                <span>Enable Digital Bill &amp; Checkout</span>
+                <input type="checkbox" id="global-digital-bill" checked style="width: 18px; height: 18px;" />
+              </label>
+            </div>
+
+            <div class="settings-box">
+              <strong style="font-size: 14px;">📣 System-Wide Release &amp; Broadcast</strong>
+              <div class="field-group">
+                <label class="field-label" for="global-version-tag">Release Version Tag</label>
+                <input type="text" id="global-version-tag" placeholder="v2.5 LIVE" />
+              </div>
+              <div class="field-group">
+                <label class="field-label" for="global-broadcast-msg">Broadcast Banner Message</label>
+                <textarea id="global-broadcast-msg" rows="3" placeholder="Enter system update notice for all restaurants..."></textarea>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- =====================================================================
+       MODALS
+       ===================================================================== -->
+  <!-- 1. Login & Role Portal Modal -->
+  <div id="modal-login" class="modal-backdrop hidden">
+    <div class="modal-panel">
+      <div class="modal-header">
+        <div>
+          <h3 style="font-size: 17px; font-weight: 800;">Role Login &amp; Access Portal</h3>
+          <p class="section-sub">Sign in as System Operator, Restaurant Owner, or Staff.</p>
+        </div>
+        <button type="button" class="modal-close-btn" onclick="closeModal('modal-login')">✕</button>
+      </div>
+
+      <div style="display: flex; flex-direction: column; gap: 11px; margin-bottom: 14px;">
+        <div class="field-group">
+          <label class="field-label" for="login-user-id">Login ID / Username</label>
+          <input type="text" id="login-user-id" placeholder="e.g., admin, spice_owner, chef_amit, rahul_staff" />
+        </div>
+        <div class="field-group">
+          <label class="field-label" for="login-password">Password</label>
+          <input type="password" id="login-password" placeholder="Enter password" />
+        </div>
+        <div style="display: flex; gap: 8px;">
+          <button type="button" class="btn-primary" style="flex: 1;" onclick="performRoleLogin()">Sign In</button>
+          <button type="button" class="btn-secondary" onclick="signOutToGuest()">Guest Mode</button>
+        </div>
+      </div>
+
+      <div style="border-top: 1px solid #e2e8f0; padding-top: 12px; display: flex; flex-direction: column; gap: 7px; font-size: 12px;">
+        <strong style="color: #334155;">Quick Demo Credentials:</strong>
+        <div class="cred-box">
+          <span>Operator: <code>admin</code> / <code>admin123</code></span>
+          <button type="button" class="btn-secondary" style="padding: 4px 8px;" onclick="quickDemoLogin('admin', 'admin123')">Use</button>
+        </div>
+        <div class="cred-box">
+          <span>Owner: <code>spice_owner</code> / <code>spice123</code></span>
+          <button type="button" class="btn-secondary" style="padding: 4px 8px;" onclick="quickDemoLogin('spice_owner', 'spice123')">Use</button>
+        </div>
+        <div class="cred-box">
+          <span>Kitchen Only: <code>chef_amit</code> / <code>chef123</code></span>
+          <button type="button" class="btn-secondary" style="padding: 4px 8px;" onclick="quickDemoLogin('chef_amit', 'chef123')">Use</button>
+        </div>
+        <div class="cred-box">
+          <span>Cashier &amp; Waiter: <code>rahul_staff</code> / <code>staff123</code></span>
+          <button type="button" class="btn-secondary" style="padding: 4px 8px;" onclick="quickDemoLogin('rahul_staff', 'staff123')">Use</button>
+        </div>
+        <div class="cred-box">
+          <span>Full Staff: <code>priya_staff</code> / <code>priya123</code></span>
+          <button type="button" class="btn-secondary" style="padding: 4px 8px;" onclick="quickDemoLogin('priya_staff', 'priya123')">Use</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 2. Quick Edit Restaurant & Owner Modal -->
+  <div id="modal-quick-brand-owner" class="modal-backdrop hidden">
+    <div class="modal-panel">
+      <div class="modal-header">
+        <h3 style="font-size: 17px; font-weight: 800;">Edit Restaurant &amp; Owner Name</h3>
+        <button type="button" class="modal-close-btn" onclick="closeModal('modal-quick-brand-owner')">✕</button>
+      </div>
+      <div style="display: flex; flex-direction: column; gap: 12px;">
+        <div class="field-group">
+          <label class="field-label" for="quick-rest-name">Restaurant Name</label>
+          <input type="text" id="quick-rest-name" />
+        </div>
+        <div class="field-group">
+          <label class="field-label" for="quick-owner-name">Owner Name</label>
+          <input type="text" id="quick-owner-name" />
+        </div>
+        <button type="button" class="btn-primary" onclick="saveQuickBrandOwner()">Save Changes</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 3. Cart & Place Order Modal -->
+  <div id="modal-cart" class="modal-backdrop hidden">
+    <div class="modal-panel">
+      <div class="modal-header">
+        <div>
+          <h3 style="font-size: 17px; font-weight: 800;">Your Table Order</h3>
+          <p id="cart-modal-sub" class="section-sub"></p>
+        </div>
+        <button type="button" class="modal-close-btn" onclick="closeModal('modal-cart')">✕</button>
+      </div>
+      <div id="cart-items-body" style="display: flex; flex-direction: column; gap: 8px; margin-bottom: 12px;"></div>
+      <div class="field-group" style="margin-bottom: 12px;">
+        <label class="field-label" for="order-notes">Kitchen Note (Optional)</label>
+        <input type="text" id="order-notes" placeholder="e.g., Less spicy, extra napkins..." />
+      </div>
+      <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 14px; padding: 12px; margin-bottom: 14px;">
+        <div style="display: flex; justify-content: space-between; font-size: 12px; color: #64748b; margin-bottom: 4px;">
+          <span>Estimated Prep Time</span>
+          <strong id="cart-est-time" style="color: var(--brand-text);">~15 mins</strong>
+        </div>
+        <div style="display: flex; justify-content: space-between; font-size: 16px; font-weight: 900;">
+          <span>Subtotal</span>
+          <span id="cart-modal-total">₹0</span>
+        </div>
+      </div>
+      <button type="button" class="btn-primary" style="width: 100%;" onclick="submitCustomerOrder()">Send Order to Kitchen 🚀</button>
+    </div>
+  </div>
+
+  <!-- 4. Free Wi-Fi Modal -->
+  <div id="modal-wifi" class="modal-backdrop hidden">
+    <div class="modal-panel" style="max-width: 380px; text-align: center;">
+      <div class="modal-header" style="justify-content: flex-end; margin-bottom: 4px;">
+        <button type="button" class="modal-close-btn" onclick="closeModal('modal-wifi')">✕</button>
+      </div>
+      <div style="font-size: 34px; margin-bottom: 6px;">📶</div>
+      <h3 style="font-size: 18px; font-weight: 800;">Guest High-Speed Wi-Fi</h3>
+      <p class="section-sub" style="margin-bottom: 14px;">Connect to enjoy complimentary table Wi-Fi.</p>
+      <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 14px; padding: 12px; text-align: left; margin-bottom: 14px;">
+        <div style="display: flex; justify-content: space-between; font-size: 13px; margin-bottom: 8px;">
+          <span style="color: #64748b;">Network (SSID)</span>
+          <strong id="wifi-ssid-val"></strong>
+        </div>
+        <div style="display: flex; justify-content: space-between; font-size: 13px;">
+          <span style="color: #64748b;">Password</span>
+          <strong id="wifi-pass-val" style="color: var(--brand-text);"></strong>
+        </div>
+      </div>
+      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+        <button type="button" class="btn-secondary" onclick="closeModal('modal-wifi')">Close</button>
+        <button type="button" class="btn-primary" onclick="copyWifiPassword()">Copy Password</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 5. Digital Table Bill & Payment Modal -->
+  <div id="modal-bill" class="modal-backdrop hidden">
+    <div class="modal-panel">
+      <div class="modal-header">
+        <div>
+          <h3 style="font-size: 17px; font-weight: 800;">Digital Table Bill</h3>
+          <p id="bill-modal-sub" class="section-sub"></p>
+        </div>
+        <button type="button" class="modal-close-btn" onclick="closeModal('modal-bill')">✕</button>
+      </div>
+      <div id="bill-items-body" style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 16px; padding: 14px; margin-bottom: 14px;"></div>
+      <div id="bill-payment-box" style="display: flex; flex-direction: column; gap: 8px;">
+        <span class="field-label">Choose Payment Method</span>
+        <button type="button" class="btn-primary" style="width: 100%; justify-content: space-between;" onclick="processTablePayment('Online UPI / Card')">
+          <span>💳 Pay Online (UPI / Card)</span>
+          <span>Instant ✓</span>
+        </button>
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
+          <button type="button" class="btn-secondary" onclick="processTablePayment('Cash at Table')">💵 Cash at Table</button>
+          <button type="button" class="btn-secondary" onclick="processTablePayment('Pay at Counter')">🏪 Pay at Counter</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 6. Rating & Google Review Modal -->
+  <div id="modal-review" class="modal-backdrop hidden">
+    <div class="modal-panel" style="text-align: center;">
+      <div class="modal-header" style="justify-content: space-between; margin-bottom: 6px;">
+        <span id="review-paid-badge" class="status-badge st-ready">Paid</span>
+        <button type="button" class="modal-close-btn" onclick="closeModal('modal-review')">✕</button>
+      </div>
+      <h3 style="font-size: 18px; font-weight: 800;">Thank You For Dining With Us!</h3>
+      <p class="section-sub" style="margin-bottom: 12px;">Rate your visit and leave a Google Review.</p>
+      <div id="star-rating-row" style="display: flex; justify-content: center; gap: 8px; margin-bottom: 14px;"></div>
+      <div class="field-group" style="text-align: left; margin-bottom: 14px;">
+        <label class="field-label" for="review-comment">Comment</label>
+        <input type="text" id="review-comment" placeholder="Delicious dishes and quick QR ordering!" />
+      </div>
+      <div style="background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 14px; padding: 12px; display: flex; align-items: center; justify-content: space-between; gap: 10px; text-align: left; margin-bottom: 14px;">
+        <div>
+          <strong style="font-size: 12px; color: #1e3a8a; display: block;">Google Business Review</strong>
+          <span style="font-size: 11px; color: #1d4ed8;">Opens configured Google Review link</span>
+        </div>
+        <a id="google-review-link" href="https://search.google.com/local/writereview" target="_blank" rel="noopener noreferrer" class="btn-primary" style="padding: 8px 12px; font-size: 12px; text-decoration: none;">Review ↗</a>
+      </div>
+      <button type="button" class="btn-secondary" style="width: 100%;" onclick="submitFeedback()">Submit Rating</button>
+    </div>
+  </div>
+
+  <!-- 7. WhatsApp Daily Report Modal -->
+  <div id="modal-whatsapp" class="modal-backdrop hidden">
+    <div class="modal-panel">
+      <div class="modal-header">
+        <div>
+          <h3 style="font-size: 17px; font-weight: 800;">WhatsApp Daily Sales Report</h3>
+          <p class="section-sub">Copy text or launch WhatsApp share link.</p>
+        </div>
+        <button type="button" class="modal-close-btn" onclick="closeModal('modal-whatsapp')">✕</button>
+      </div>
+      <pre id="whatsapp-report-preview" style="background: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 14px; padding: 12px; font-size: 12px; white-space: pre-wrap; margin-bottom: 14px;"></pre>
+      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+        <button type="button" class="btn-secondary" onclick="copyWhatsAppReport()">📋 Copy Text</button>
+        <a id="whatsapp-open-link" href="#" target="_blank" rel="noopener noreferrer" class="btn-success" style="text-decoration: none;">Open WhatsApp ↗</a>
+      </div>
+    </div>
+  </div>
+
+  <!-- 8. Add / Edit Table Modal -->
+  <div id="modal-table-form" class="modal-backdrop hidden">
+    <div class="modal-panel">
+      <div class="modal-header">
+        <h3 id="table-modal-title" style="font-size: 17px; font-weight: 800;">Add Table</h3>
+        <button type="button" class="modal-close-btn" onclick="closeModal('modal-table-form')">✕</button>
+      </div>
+      <input type="hidden" id="edit-table-id" />
+      <div style="display: flex; flex-direction: column; gap: 12px;">
+        <div class="field-group">
+          <label class="field-label" for="table-form-name">Table Name</label>
+          <input type="text" id="table-form-name" placeholder="e.g., Table 09 or Rooftop 01" />
+        </div>
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+          <div class="field-group">
+            <label class="field-label" for="table-form-zone">Zone / Area</label>
+            <input type="text" id="table-form-zone" value="Main Dining" />
+          </div>
+          <div class="field-group">
+            <label class="field-label" for="table-form-seats">Seats</label>
+            <input type="number" id="table-form-seats" min="1" max="30" value="4" />
+          </div>
+        </div>
+        <label style="display: flex; align-items: center; justify-content: space-between; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px; padding: 10px 12px; font-size: 13px; font-weight: 700;">
+          <span>Table QR Active</span>
+          <input type="checkbox" id="table-form-active" checked style="width: 18px; height: 18px;" />
+        </label>
+        <button type="button" class="btn-primary" onclick="saveTableForm()">Save Table</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 9. Bulk Add Tables Modal -->
+  <div id="modal-bulk-tables" class="modal-backdrop hidden">
+    <div class="modal-panel" style="max-width: 390px;">
+      <div class="modal-header">
+        <h3 style="font-size: 17px; font-weight: 800;">Bulk Add Tables</h3>
+        <button type="button" class="modal-close-btn" onclick="closeModal('modal-bulk-tables')">✕</button>
+      </div>
+      <div style="display: flex; flex-direction: column; gap: 12px;">
+        <div class="field-group">
+          <label class="field-label" for="bulk-table-count">How Many Tables to Add?</label>
+          <input type="number" id="bulk-table-count" min="1" max="20" value="2" />
+        </div>
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+          <div class="field-group">
+            <label class="field-label" for="bulk-table-zone">Zone</label>
+            <input type="text" id="bulk-table-zone" value="Terrace" />
+          </div>
+          <div class="field-group">
+            <label class="field-label" for="bulk-table-seats">Seats</label>
+            <input type="number" id="bulk-table-seats" min="1" max="20" value="4" />
+          </div>
+        </div>
+        <button type="button" class="btn-primary" onclick="executeBulkAddTables()">Create Tables</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 10. QR Tent Card Modal -->
+  <div id="modal-qr-card" class="modal-backdrop hidden">
+    <div class="modal-panel" style="max-width: 400px;">
+      <div class="modal-header">
+        <span style="font-size: 12px; font-weight: 800; color: #64748b; text-transform: uppercase;">Table QR Tent Card</span>
+        <button type="button" class="modal-close-btn" onclick="closeModal('modal-qr-card')">✕</button>
+      </div>
+      <div id="qr-print-area" style="border: 2px solid #0f172a; border-radius: 20px; padding: 20px; text-align: center; background: #ffffff; margin-bottom: 14px;">
+        <p id="print-card-rest" style="font-size: 12px; font-weight: 800; color: var(--brand-text); text-transform: uppercase; letter-spacing: 0.05em;"></p>
+        <h3 id="print-card-table" style="font-size: 24px; font-weight: 900; color: #0f172a; margin-top: 4px;"></h3>
+        <p id="print-card-meta" style="font-size: 12px; color: #64748b; margin-top: 2px; margin-bottom: 14px;"></p>
+        <div id="print-card-qr-box" style="display: inline-flex; padding: 8px; border: 1px solid #e2e8f0; border-radius: 14px; background: #ffffff;"></div>
+        <p style="font-size: 12px; font-weight: 800; margin-top: 12px;">📱 Scan to Open Menu &amp; Order</p>
+        <p id="print-card-url" style="font-family: monospace; font-size: 10.5px; color: #475569; word-break: break-all; margin-top: 4px;"></p>
+        <p id="print-card-owner" style="font-size: 11px; color: #64748b; margin-top: 4px;"></p>
+      </div>
+      <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px;">
+        <button type="button" class="btn-secondary" style="padding: 9px 8px; font-size: 12px;" onclick="simulateQrScan(activeQrTableName)">📱 Scan Link</button>
+        <button type="button" class="btn-secondary" style="padding: 9px 8px; font-size: 12px;" onclick="downloadQrCardPng()">⬇ PNG</button>
+        <button type="button" class="btn-primary" style="padding: 9px 8px; font-size: 12px;" onclick="window.print()">🖨 Print</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 11. Add / Edit Dish Modal -->
+  <div id="modal-dish-form" class="modal-backdrop hidden">
+    <div class="modal-panel">
+      <div class="modal-header">
+        <h3 id="dish-modal-title" style="font-size: 17px; font-weight: 800;">Add Dish</h3>
+        <button type="button" class="modal-close-btn" onclick="closeModal('modal-dish-form')">✕</button>
+      </div>
+      <input type="hidden" id="edit-dish-id" />
+      <div style="display: flex; flex-direction: column; gap: 11px;">
+        <div class="field-group">
+          <label class="field-label" for="dish-form-name">Dish Name</label>
+          <input type="text" id="dish-form-name" placeholder="e.g., Paneer Lababdar" />
+        </div>
+        <div class="field-group">
+          <label class="field-label" for="dish-form-desc">Description</label>
+          <input type="text" id="dish-form-desc" placeholder="Rich spiced gravy" />
+        </div>
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+          <div class="field-group">
+            <label class="field-label" for="dish-form-cat">Category</label>
+            <select id="dish-form-cat"></select>
+          </div>
+          <div class="field-group">
+            <label class="field-label" for="dish-form-price">Price (<span class="currency-symbol">₹</span>)</label>
+            <input type="number" id="dish-form-price" min="1" placeholder="280" />
+          </div>
+        </div>
+        <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px;">
+          <div class="field-group">
+            <label class="field-label" for="dish-form-veg">Diet</label>
+            <select id="dish-form-veg">
+              <option value="true">🟢 Veg</option>
+              <option value="false">🔴 Non-Veg</option>
+            </select>
+          </div>
+          <div class="field-group">
+            <label class="field-label" for="dish-form-prep">Prep (m)</label>
+            <input type="number" id="dish-form-prep" min="1" max="120" value="12" />
+          </div>
+          <div class="field-group">
+            <label class="field-label" for="dish-form-emoji">Emoji</label>
+            <input type="text" id="dish-form-emoji" value="🍛" />
+          </div>
+        </div>
+        <button type="button" class="btn-primary" onclick="saveDishForm()">Save Dish</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 12. Add / Edit Staff Account Modal -->
+  <div id="modal-staff-form" class="modal-backdrop hidden">
+    <div class="modal-panel">
+      <div class="modal-header">
+        <h3 id="staff-modal-title" style="font-size: 17px; font-weight: 800;">Create Staff Account</h3>
+        <button type="button" class="modal-close-btn" onclick="closeModal('modal-staff-form')">✕</button>
+      </div>
+      <input type="hidden" id="edit-staff-id" />
+      <div style="display: flex; flex-direction: column; gap: 11px;">
+        <div class="field-group">
+          <label class="field-label" for="staff-form-name">Staff Name</label>
+          <input type="text" id="staff-form-name" placeholder="e.g., Arjun Verma" />
+        </div>
+        <div class="field-group">
+          <label class="field-label" for="staff-form-role">Staff Duty Role</label>
+          <select id="staff-form-role">
+            <option value="KITCHEN">Kitchen Only (Cooking status only; no prices/payments)</option>
+            <option value="CASHIER">Cashier &amp; Waiter (Waiter calls, serve &amp; mark paid; no history)</option>
+            <option value="FULL_STAFF">Full Staff (Kitchen + payments; no settled history)</option>
+          </select>
+        </div>
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+          <div class="field-group">
+            <label class="field-label" for="staff-form-username">Login ID</label>
+            <input type="text" id="staff-form-username" placeholder="arjun_staff" />
+          </div>
+          <div class="field-group">
+            <label class="field-label" for="staff-form-password">Password</label>
+            <input type="text" id="staff-form-password" placeholder="staff123" />
+          </div>
+        </div>
+        <button type="button" class="btn-primary" onclick="saveStaffForm()">Save Staff ID</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 13. Add / Edit Restaurant & Owner Credentials Modal -->
+  <div id="modal-restaurant-form" class="modal-backdrop hidden">
+    <div class="modal-panel">
+      <div class="modal-header">
+        <h3 id="rest-modal-title" style="font-size: 17px; font-weight: 800;">Add Restaurant &amp; Owner Login</h3>
+        <button type="button" class="modal-close-btn" onclick="closeModal('modal-restaurant-form')">✕</button>
+      </div>
+      <input type="hidden" id="edit-rest-id" />
+      <div style="display: flex; flex-direction: column; gap: 11px;">
+        <div class="field-group">
+          <label class="field-label" for="rest-form-name">Restaurant Name</label>
+          <input type="text" id="rest-form-name" placeholder="e.g., Coastal Grill House" />
+        </div>
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+          <div class="field-group">
+            <label class="field-label" for="rest-form-owner">Owner Name</label>
+            <input type="text" id="rest-form-owner" placeholder="e.g., Rohan Das" />
+          </div>
+          <div class="field-group">
+            <label class="field-label" for="rest-form-slug">URL Slug (?rest=...)</label>
+            <input type="text" id="rest-form-slug" placeholder="coastal-grill" />
+          </div>
+        </div>
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+          <div class="field-group">
+            <label class="field-label" for="rest-form-user">Owner Login ID</label>
+            <input type="text" id="rest-form-user" placeholder="coastal_owner" />
+          </div>
+          <div class="field-group">
+            <label class="field-label" for="rest-form-pass">Owner Password</label>
+            <input type="text" id="rest-form-pass" placeholder="owner123" />
+          </div>
+        </div>
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+          <div class="field-group">
+            <label class="field-label" for="rest-form-currency">Currency</label>
+            <select id="rest-form-currency">
+              <option value="₹">₹ (INR)</option>
+              <option value="$">$ (USD)</option>
+              <option value="€">€ (EUR)</option>
+              <option value="£">£ (GBP)</option>
+            </select>
+          </div>
+          <div class="field-group">
+            <label class="field-label" for="rest-form-theme">Theme Accent</label>
+            <select id="rest-form-theme">
+              <option value="orange">Saffron Orange</option>
+              <option value="emerald">Emerald Herb</option>
+              <option value="blue">Royal Blue</option>
+              <option value="rose">Crimson Spice</option>
+              <option value="violet">Velvet Plum</option>
+            </select>
+          </div>
+        </div>
+        <button type="button" class="btn-primary" onclick="saveRestaurantForm()">Save Restaurant</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast-banner" class="toast-banner hidden" role="status" aria-live="polite">
+    <span style="font-size: 16px; line-height: 1.2;">🔔</span>
+    <div style="flex: 1; min-width: 0;">
+      <div id="toast-title" style="font-size: 13px; font-weight: 800;"></div>
+      <div id="toast-msg" style="font-size: 12px; color: #cbd5e1; margin-top: 2px;"></div>
+    </div>
+    <button type="button" style="color: #94a3b8; font-weight: 800; font-size: 13px;" onclick="hideToast()">✕</button>
+  </div>
+
+  <!-- =====================================================================
+       APPLICATION JAVASCRIPT (ZERO EXTERNAL CDN, FULL STATE & RBAC)
+       ===================================================================== -->
+  <script>
+    const STORAGE_KEY = 'smartqr_dine_complete_v2';
+
+    const THEME_PALETTES = {
+      orange:  { primary: '#ea580c', hover: '#c2410c', light: '#fff7ed', border: '#fed7aa', text: '#ea580c' },
+      emerald: { primary: '#059669', hover: '#047857', light: '#ecfdf5', border: '#a7f3d0', text: '#059669' },
+      blue:    { primary: '#2563eb', hover: '#1d4ed8', light: '#eff6ff', border: '#bfdbfe', text: '#2563eb' },
+      rose:    { primary: '#e11d48', hover: '#be123c', light: '#fff1f2', border: '#fecdd3', text: '#e11d48' },
+      violet:  { primary: '#7c3aed', hover: '#6d28d9', light: '#f5f3ff', border: '#ddd6fe', text: '#7c3aed' }
+    };
+
+    function createSampleRestaurant(id, slug, name, ownerName, ownerUser, ownerPass, currency, themeColor) {
+      return {
+        id,
+        slug,
+        ownerUser,
+        ownerPass,
+        active: true,
+        settings: {
+          restaurantName: name,
+          ownerName,
+          tagline: 'Freshly prepared • Instant QR table service',
+          themeColor,
+          currency,
+          taxPct: 5,
+          servicePct: 5,
+          baseUrl: '',
+          wifiSsid: `${slug.replace(/-/g, '')}_WiFi`,
+          wifiPass: 'DINE2026',
+          whatsappNumber: '919876543210',
+          googleReviewUrl: 'https://search.google.com/local/writereview'
+        },
+        tables: [
+          { id: `${id}-t1`, name: 'Table 01', zone: 'Main Hall', seats: 4, active: true },
+          { id: `${id}-t2`, name: 'Table 02', zone: 'Main Hall', seats: 2, active: true },
+          { id: `${id}-t3`, name: 'Table 03', zone: 'Window', seats: 4, active: true },
+          { id: `${id}-t4`, name: 'Table 04', zone: 'AC Lounge', seats: 6, active: true },
+          { id: `${id}-t5`, name: 'Table 05', zone: 'AC Lounge', seats: 4, active: true },
+          { id: `${id}-t6`, name: 'Table 06', zone: 'Patio', seats: 4, active: true },
+          { id: `${id}-t7`, name: 'Table 07', zone: 'Patio', seats: 6, active: true },
+          { id: `${id}-t8`, name: 'VIP Table 08', zone: 'VIP Room', seats: 8, active: true }
+        ],
+        categories: ['Starters', 'Mains', 'Breads & Rice', 'Beverages', 'Desserts'],
+        menuItems: [
+          { id: 101, name: 'Smoky Paneer Tikka', category: 'Starters', price: 260, prepMins: 12, veg: true, emoji: '🧀', desc: 'Char-grilled cottage cheese with spiced yogurt.', inStock: true },
+          { id: 102, name: 'Crispy Corn Pepper', category: 'Starters', price: 210, prepMins: 10, veg: true, emoji: '🌽', desc: 'Golden corn tossed with herbs & cracked pepper.', inStock: true },
+          { id: 103, name: 'Chicken Malai Kebab', category: 'Starters', price: 320, prepMins: 15, veg: false, emoji: '🍗', desc: 'Cream & cardamom marinated chicken skewers.', inStock: true },
+          { id: 104, name: 'Dal Makhani Signature', category: 'Mains', price: 290, prepMins: 14, veg: true, emoji: '🍲', desc: 'Slow-simmered black lentils with butter.', inStock: true },
+          { id: 105, name: 'Butter Chicken Classic', category: 'Mains', price: 360, prepMins: 18, veg: false, emoji: '🥘', desc: 'Tandoori chicken in velvety tomato gravy.', inStock: true },
+          { id: 106, name: 'Hyderabadi Dum Biryani', category: 'Breads & Rice', price: 340, prepMins: 16, veg: true, emoji: '🍚', desc: 'Saffron basmati rice served with raita.', inStock: true },
+          { id: 107, name: 'Garlic Butter Naan', category: 'Breads & Rice', price: 75, prepMins: 6, veg: true, emoji: '🫓', desc: 'Soft tandoor flatbread brushed with garlic butter.', inStock: true },
+          { id: 108, name: 'Hazelnut Cold Coffee', category: 'Beverages', price: 160, prepMins: 5, veg: true, emoji: '🧋', desc: 'Chilled espresso blended with roasted hazelnut.', inStock: true },
+          { id: 109, name: 'Sizzling Brownie', category: 'Desserts', price: 220, prepMins: 8, veg: true, emoji: '🍫', desc: 'Warm fudge brownie with vanilla ice cream.', inStock: false }
+        ],
+        orders: [
+          {
+            id: 'ORD-301',
+            table: 'Table 03',
+            items: [
+              { id: 105, name: 'Butter Chicken Classic', qty: 1, price: 360 },
+              { id: 107, name: 'Garlic Butter Naan', qty: 2, price: 75 }
+            ],
+            subtotal: 510,
+            status: 'Preparing',
+            estMins: 14,
+            time: '10:35 PM',
+            notes: 'Medium spicy',
+            paid: false,
+            paymentMethod: null
+          },
+          {
+            id: 'ORD-302',
+            table: 'Table 05',
+            items: [
+              { id: 101, name: 'Smoky Paneer Tikka', qty: 1, price: 260 },
+              { id: 108, name: 'Hazelnut Cold Coffee', qty: 2, price: 160 }
+            ],
+            subtotal: 580,
+            status: 'Pending',
+            estMins: 12,
+            time: '10:42 PM',
+            notes: '',
+            paid: false,
+            paymentMethod: null
+          },
+          {
+            id: 'ORD-299',
+            table: 'Table 02',
+            items: [
+              { id: 106, name: 'Hyderabadi Dum Biryani', qty: 2, price: 340 }
+            ],
+            subtotal: 680,
+            status: 'Served',
+            estMins: 0,
+            time: '09:50 PM',
+            notes: '',
+            paid: true,
+            paymentMethod: 'Online UPI / Card'
+          }
+        ],
+        staffUsers: [
+          { id: `${id}-st1`, name: 'Chef Amit', username: 'chef_amit', password: 'staff123', role: 'KITCHEN', active: true },
+          { id: `${id}-st2`, name: 'Rahul Nair', username: 'rahul_staff', password: 'staff123', role: 'CASHIER', active: true },
+          { id: `${id}-st3`, name: 'Priya Sharma', username: 'priya_staff', password: 'staff123', role: 'FULL_STAFF', active: true }
+        ],
+        reviews: [
+          { table: 'Table 02', stars: 5, comment: 'Fast QR menu and crisp food!', time: '25m ago' }
+        ]
+      };
+    }
+
+    const INITIAL_STATE = {
+      operator: {
+        username: 'admin',
+        password: 'admin123',
+        versionTag: 'v2.4 LIVE',
+        broadcastMessage: 'SmartQR Multi-Restaurant Engine Active — Instant QR Menu, KDS, Owner & Operator Portals.',
+        layoutPreset: 'modern',
+        darkHeader: false,
+        guestToolsEnabled: true,
+        digitalBillEnabled: true
+      },
+      activeRestaurantId: 'rest-spice',
+      restaurants: [
+        createSampleRestaurant('rest-spice', 'spice-bistro', 'Saffron & Spice Bistro', 'Vikram Nair', 'spice_owner', 'spice123', '₹', 'orange'),
+        createSampleRestaurant('rest-coastal', 'coastal-grill', 'Coastal Grill & Harbour', 'Meera Menon', 'coastal_owner', 'coastal123', '₹', 'blue')
+      ]
+    };
+
+    // Note: Seed canonical demo passwords for built-in accounts on first load
+    function loadInitialState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && Array.isArray(parsed.restaurants) && parsed.restaurants.length > 0) {
+            return {
+              operator: { ...INITIAL_STATE.operator, ...(parsed.operator || {}) },
+              activeRestaurantId: parsed.activeRestaurantId || parsed.restaurants[0].id,
+              restaurants: parsed.restaurants
+            };
+          }
+        }
+      } catch (_) {}
+      return JSON.parse(JSON.stringify(INITIAL_STATE));
+    }
+
+    let state = loadInitialState();
+    let sessionUser = null; // { kind: 'OPERATOR' | 'OWNER' | 'STAFF', name, username, staffRole?, restaurantId? }
+    let qrScanLockedMode = false; // true when opened via ?rest=...&table=... or Simulate Scan
+
+    let currentRole = 'customer';
+    let currentOwnerTab = 'tables';
+    let currentOperatorTab = 'restaurants';
+    let kdsFilter = 'unpaid';
+
+    let selectedTable = '';
+    let selectedCategory = 'All';
+    let cart = {};
+    let waiterCalls = [];
+    let selectedStars = 5;
+    let activeQrTableName = '';
+
+    function getActiveRestaurant() {
+      const found = state.restaurants.find(r => r.id === state.activeRestaurantId);
+      return found || state.restaurants[0];
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (_) {}
+    }
+
+    function resetDemoData() {
+      localStorage.removeItem(STORAGE_KEY);
+      state = JSON.parse(JSON.stringify(INITIAL_STATE));
+      sessionUser = null;
+      qrScanLockedMode = false;
+      currentRole = 'customer';
+      cart = {};
+      waiterCalls = [];
+      syncSelectedTableToActiveRestaurant();
+      renderAll();
+      showToast('Demo Reset', 'Restored all sample restaurants, tables, menu items, staff accounts, and orders.');
+    }
+
+    function syncSelectedTableToActiveRestaurant() {
+      const rest = getActiveRestaurant();
+      const activeTables = rest.tables.filter(t => t.active);
+      if (activeTables.length > 0) {
+        if (!activeTables.some(t => t.name === selectedTable)) {
+          selectedTable = activeTables[0].name;
+        }
+      } else if (rest.tables.length > 0) {
+        selectedTable = rest.tables[0].name;
+      } else {
+        selectedTable = 'Table 01';
+      }
+    }
+
+    /* =====================================================================
+       PURE-JS QR CODE MATRIX GENERATOR (NO EXTERNAL CDN)
+       ===================================================================== */
+    function generateDeterministicQrMatrix(payloadText, gridSize = 21) {
+      const matrix = Array.from({ length: gridSize }, () => Array(gridSize).fill(false));
+
+      const drawFinder = (r0, c0) => {
+        for (let r = 0; r < 7; r++) {
+          for (let c = 0; c < 7; c++) {
+            const border = r === 0 || r === 6 || c === 0 || c === 6;
+            const inner = r >= 2 && r <= 4 && c >= 2 && c <= 4;
+            const rr = r0 + r;
+            const cc = c0 + c;
+            if (rr >= 0 && rr < gridSize && cc >= 0 && cc < gridSize) {
+              matrix[rr][cc] = border || inner;
+            }
+          }
+        }
+      };
+
+      drawFinder(0, 0);
+      drawFinder(0, gridSize - 7);
+      drawFinder(gridSize - 7, 0);
+
+      for (let i = 7; i < gridSize - 7; i++) {
+        matrix[6][i] = i % 2 === 0;
+        matrix[i][6] = i % 2 === 0;
+      }
+
+      let hash = 2166136261;
+      for (let i = 0; i < payloadText.length; i++) {
+        hash ^= payloadText.charCodeAt(i);
+        hash = Math.imul(hash, 16777619);
+      }
+
+      const isReserved = (r, c) =>
+        (r < 8 && c < 8) ||
+        (r < 8 && c >= gridSize - 8) ||
+        (r >= gridSize - 8 && c < 8) ||
+        r === 6 ||
+        c === 6;
+
+      let idx = 0;
+      for (let r = 0; r < gridSize; r++) {
+        for (let c = 0; c < gridSize; c++) {
+          if (isReserved(r, c)) continue;
+          const ch = payloadText.charCodeAt((r * gridSize + c + idx) % Math.max(1, payloadText.length));
+          const bit = ((hash >>> ((idx + r + c) % 24)) ^ (ch * 31 + r * 7 + c * 13)) & 1;
+          matrix[r][c] = bit === 1;
+          idx++;
+        }
+      }
+      return matrix;
+    }
+
+    function createQrCanvas(payloadText, pixelSize = 148) {
+      const canvas = document.createElement('canvas');
+      canvas.width = pixelSize;
+      canvas.height = pixelSize;
+      const ctx = canvas.getContext('2d');
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, pixelSize, pixelSize);
+
+      const gridSize = 21;
+      const quiet = 2;
+      const cellPx = pixelSize / (gridSize + quiet * 2);
+      const matrix = generateDeterministicQrMatrix(payloadText, gridSize);
+
+      ctx.fillStyle = '#0f172a';
+      for (let r = 0; r < gridSize; r++) {
+        for (let c = 0; c < gridSize; c++) {
+          if (matrix[r][c]) {
+            ctx.fillRect(
+              Math.floor((c + quiet) * cellPx),
+              Math.floor((r + quiet) * cellPx),
+              Math.ceil(cellPx),
+              Math.ceil(cellPx)
+            );
+          }
+        }
+      }
+      return canvas;
+    }
+
+    function buildTableDeepLink(rest, tableName) {
+      const customBase = (rest.settings.baseUrl || '').trim();
+      let cleanBase = customBase;
+      if (!cleanBase) {
+        try {
+          const href = window.location.href;
+          if (href.startsWith('http://') || href.startsWith('https://')) {
+            cleanBase = href.split('?')[0].split('#')[0];
+          }
+        } catch (_) {}
+      }
+      if (!cleanBase) {
+        cleanBase = 'https://smartqrdine.app/menu';
+      }
+      const sep = cleanBase.includes('?') ? '&' : '?';
+      return `${cleanBase}${sep}rest=${encodeURIComponent(rest.slug)}&table=${encodeURIComponent(tableName)}`;
+    }
+
+    function renderQrIntoTarget(targetEl, tableName, sizePx) {
+      if (!targetEl) return;
+      targetEl.innerHTML = '';
+      const rest = getActiveRestaurant();
+      const url = buildTableDeepLink(rest, tableName);
+      targetEl.appendChild(createQrCanvas(url, sizePx));
+    }
+
+    /* =====================================================================
+       URL DEEP-LINK PARSING (?rest=...&table=...)
+       ===================================================================== */
+    function applyUrlDeepLinkIfPresent() {
+      try {
+        const params = new URLSearchParams(window.location.search || '');
+        const restParam = (params.get('rest') || '').trim().toLowerCase();
+        const tableParam = (params.get('table') || '').trim();
+        if (!restParam && !tableParam) return false;
+
+        if (restParam) {
+          const matchedRest = state.restaurants.find(
+            r => r.slug.toLowerCase() === restParam || r.id.toLowerCase() === restParam
+          );
+          if (matchedRest) {
+            state.activeRestaurantId = matchedRest.id;
+          }
+        }
+
+        const rest = getActiveRestaurant();
+        if (tableParam) {
+          const matchedTable = rest.tables.find(
+            t => t.name.toLowerCase() === tableParam.toLowerCase() || t.id.toLowerCase() === tableParam.toLowerCase()
+          );
+          selectedTable = matchedTable ? matchedTable.name : tableParam;
+        } else {
+          syncSelectedTableToActiveRestaurant();
+        }
+
+        qrScanLockedMode = true;
+        currentRole = 'customer';
+        sessionUser = null;
+        return true;
+      } catch (_) {
+        return false;
+      }
+    }
+
+    function simulateQrScan(tableName) {
+      const rest = getActiveRestaurant();
+      selectedTable = tableName || selectedTable;
+      qrScanLockedMode = true;
+      sessionUser = null;
+      currentRole = 'customer';
+      cart = {};
+      closeModal('modal-qr-card');
+      renderAll();
+      showToast('QR Scan Mode', `Opened ${rest.settings.restaurantName} • ${selectedTable} in Customer QR view.`);
+    }
+
+    function exitQrScanMode() {
+      qrScanLockedMode = false;
+      renderAll();
+      showToast('Standard Mode Restored', 'Full role switcher is visible again.');
+    }
+
+    function copyCurrentDeepLink() {
+      const rest = getActiveRestaurant();
+      const link = buildTableDeepLink(rest, selectedTable);
+      copyTextToClipboard(link);
+      showToast('Deep-Link Copied', link);
+    }
+
+    /* =====================================================================
+       THEME, ROLE SWITCHING & AUTHENTICATION
+       ===================================================================== */
+    function applyTheme(themeKey) {
+      const pal = THEME_PALETTES[themeKey] || THEME_PALETTES.orange;
+      const root = document.documentElement;
+      root.style.setProperty('--brand-primary', pal.primary);
+      root.style.setProperty('--brand-hover', pal.hover);
+      root.style.setProperty('--brand-light', pal.light);
+      root.style.setProperty('--brand-border', pal.border);
+      root.style.setProperty('--brand-text', pal.text);
+    }
+
+    function previewThemeColor(themeKey) {
+      applyTheme(themeKey);
+    }
+
+    function switchActiveRestaurant(restId) {
+      if (!state.restaurants.some(r => r.id === restId)) return;
+      state.activeRestaurantId = restId;
+      cart = {};
+      waiterCalls = [];
+      selectedCategory = 'All';
+      syncSelectedTableToActiveRestaurant();
+      saveState();
+      renderAll();
+      const rest = getActiveRestaurant();
+      showToast('Switched Restaurant', `Now viewing ${rest.settings.restaurantName}.`);
+    }
+
+    function switchRole(role) {
+      currentRole = role;
+      ['customer', 'kitchen', 'owner', 'operator'].forEach(r => {
+        const sec = document.getElementById(`view-${r}`);
+        const btn = document.getElementById(`tab-${r}`);
+        if (sec) sec.classList.toggle('hidden', r !== role);
+        if (btn) btn.classList.toggle('active', r === role);
+      });
+      renderAll();
+    }
+
+    function openLoginModal() {
+      document.getElementById('login-user-id').value = '';
+      document.getElementById('login-password').value = '';
+      document.getElementById('modal-login').classList.remove('hidden');
+    }
+
+    function quickDemoLogin(user, pass) {
+      document.getElementById('login-user-id').value = user;
+      document.getElementById('login-password').value = pass;
+      performRoleLogin();
+    }
+
+    function performRoleLogin() {
+      const uid = document.getElementById('login-user-id').value.trim();
+      const pass = document.getElementById('login-password').value.trim();
+
+      if (!uid || !pass) {
+        showToast('Credentials Required', 'Please enter both Login ID and Password.');
+        return;
+      }
+
+      // 1. Check System Operator
+      if (uid === state.operator.username && pass === state.operator.password) {
+        sessionUser = { kind: 'OPERATOR', name: 'System Operator', username: uid };
+        qrScanLockedMode = false;
+        closeModal('modal-login');
+        switchRole('operator');
+        showToast('Signed In', 'Welcome, System Operator.');
+        return;
+      }
+
+      // 2. Check Restaurant Owners
+      const matchedOwnerRest = state.restaurants.find(
+        r => r.ownerUser === uid && r.ownerPass === pass
+      );
+      if (matchedOwnerRest) {
+        state.activeRestaurantId = matchedOwnerRest.id;
+        sessionUser = {
+          kind: 'OWNER',
+          name: matchedOwnerRest.settings.ownerName,
+          username: uid,
+          restaurantId: matchedOwnerRest.id
+        };
+        qrScanLockedMode = false;
+        syncSelectedTableToActiveRestaurant();
+        closeModal('modal-login');
+        switchRole('owner');
+        showToast('Owner Signed In', `Managing ${matchedOwnerRest.settings.restaurantName}.`);
+        return;
+      }
+
+      // 3. Check Staff Accounts across restaurants
+      for (const r of state.restaurants) {
+        const st = (r.staffUsers || []).find(
+          s => s.username === uid && s.password === pass && s.active
+        );
+        if (st) {
+          state.activeRestaurantId = r.id;
+          sessionUser = {
+            kind: 'STAFF',
+            name: st.name,
+            username: st.username,
+            staffRole: st.role,
+            restaurantId: r.id
+          };
+          qrScanLockedMode = false;
+          syncSelectedTableToActiveRestaurant();
+          closeModal('modal-login');
+          switchRole('kitchen');
+          showToast('Staff Signed In', `${st.name} (${formatStaffRoleLabel(st.role)}).`);
+          return;
+        }
+      }
+
+      showToast('Invalid Login', 'Check ID and password or click a Quick Demo Login button.');
+    }
+
+    function signOutToGuest() {
+      sessionUser = null;
+      qrScanLockedMode = false;
+      closeModal('modal-login');
+      switchRole('customer');
+      showToast('Guest Mode', 'Returned to open prototype exploration.');
+    }
+
+    function formatStaffRoleLabel(roleCode) {
+      if (roleCode === 'KITCHEN') return 'Kitchen Only';
+      if (roleCode === 'CASHIER') return 'Cashier & Waiter';
+      return 'Full Staff';
+    }
+
+    function getEffectiveStaffRole() {
+      if (sessionUser && sessionUser.kind === 'STAFF') {
+        return sessionUser.staffRole || 'FULL_STAFF';
+      }
+      return 'FULL_STAFF';
+    }
+
+    /* =====================================================================
+       CUSTOMER QR VIEW LOGIC
+       ===================================================================== */
+    function changeCustomerTable(newTable) {
+      selectedTable = newTable;
+      cart = {};
+      renderCustomerView();
+      showToast('Table Switched', `Active table is now ${selectedTable}.`);
+    }
+
+    function setCategory(cat) {
+      selectedCategory = cat;
+      renderCustomerMenu();
+    }
+
+    function updateCartQty(itemId, delta) {
+      const rest = getActiveRestaurant();
+      const item = rest.menuItems.find(m => m.id === itemId);
+      if (!item || !item.inStock) return;
+      const next = (cart[itemId] || 0) + delta;
+      if (next <= 0) delete cart[itemId];
+      else cart[itemId] = next;
+      renderCustomerMenu();
+      updateCustomerBottomBar();
+      if (!document.getElementById('modal-cart').classList.contains('hidden')) {
+        renderCartModal();
+      }
+    }
+
+    function getTableUnpaidSubtotal(tableName) {
+      const rest = getActiveRestaurant();
+      return rest.orders
+        .filter(o => o.table === tableName && !o.paid)
+        .reduce((sum, o) => sum + o.subtotal, 0);
+    }
+
+    function renderCustomerView() {
+      const rest = getActiveRestaurant();
+      const s = rest.settings;
+      document.getElementById('cust-restaurant-name').textContent = s.restaurantName;
+      document.getElementById('cust-restaurant-tagline').textContent = s.tagline;
+
+      const activeTables = rest.tables.filter(t => t.active);
+      const sel = document.getElementById('table-selector');
+      if (activeTables.length === 0) {
+        sel.innerHTML = `<option value="${escapeHtml(selectedTable)}">${escapeHtml(selectedTable)}</option>`;
+      } else {
+        if (!activeTables.some(t => t.name === selectedTable)) {
+          selectedTable = activeTables[0].name;
+        }
+        sel.innerHTML = activeTables.map(t =>
+          `<option value="${escapeHtml(t.name)}" ${t.name === selectedTable ? 'selected' : ''}>${escapeHtml(t.name)}</option>`
+        ).join('');
+      }
+
+      const tblObj = rest.tables.find(t => t.name === selectedTable);
+      document.getElementById('cust-table-zone-label').textContent = tblObj
+        ? `${tblObj.zone} • ${tblObj.seats} Seats • ${selectedTable}`
+        : `${selectedTable} • QR Live`;
+
+      renderQrIntoTarget(document.getElementById('cust-mini-qr'), selectedTable, 40);
+
+      // Feature toggles from System Operator
+      document.getElementById('btn-call-waiter').classList.toggle('hidden', !state.operator.guestToolsEnabled);
+      document.getElementById('btn-wifi-modal').classList.toggle('hidden', !state.operator.guestToolsEnabled);
+      document.getElementById('btn-view-bill').classList.toggle('hidden', !state.operator.digitalBillEnabled);
+
+      const allCats = ['All', ...rest.categories];
+      if (!allCats.includes(selectedCategory)) selectedCategory = 'All';
+      document.getElementById('category-pills').innerHTML = allCats.map(cat =>
+        `<button type="button" class="cat-pill ${cat === selectedCategory ? 'active' : ''}" onclick="setCategory('${escapeJs(cat)}')">${escapeHtml(cat)}</button>`
+      ).join('');
+
+      document.getElementById('guide-active-table-label').textContent = selectedTable;
+      document.getElementById('guide-deeplink-text').textContent = buildTableDeepLink(rest, selectedTable);
+
+      renderCustomerMenu();
+      renderCustomerActiveBanner();
+      updateCustomerBottomBar();
+    }
+
+    function renderCustomerMenu() {
+      const rest = getActiveRestaurant();
+      const cur = rest.settings.currency;
+      const q = (document.getElementById('menu-search').value || '').trim().toLowerCase();
+      const items = rest.menuItems.filter(item => {
+        const catMatch = selectedCategory === 'All' || item.category === selectedCategory;
+        const qMatch = !q || item.name.toLowerCase().includes(q) || item.desc.toLowerCase().includes(q);
+        return catMatch && qMatch;
+      });
+
+      const listEl = document.getElementById('customer-menu-list');
+      if (items.length === 0) {
+        listEl.innerHTML = `<div style="text-align: center; padding: 36px 12px; color: #64748b; font-size: 13px;">No dishes match your search or category.</div>`;
+        return;
+      }
+
+      listEl.innerHTML = items.map(item => {
+        const qty = cart[item.id] || 0;
+        return `
+          <div class="dish-card ${!item.inStock ? 'sold-out' : ''}">
+            <div class="dish-left">
+              <div class="dish-emoji-box">${escapeHtml(item.emoji)}</div>
+              <div style="min-width: 0;">
+                <div class="dish-title">
+                  <span class="diet-dot ${item.veg ? 'veg' : 'nonveg'}"><span></span></span>
+                  <span>${escapeHtml(item.name)}</span>
+                </div>
+                <p class="dish-desc">${escapeHtml(item.desc)}</p>
+                <div class="dish-meta">
+                  <span class="dish-price">${cur}${item.price}</span>
+                  <span style="color: #64748b;">• ~${item.prepMins}m</span>
+                </div>
+              </div>
+            </div>
+            <div>
+              ${!item.inStock
+                ? `<span class="status-badge st-served">Sold Out</span>`
+                : qty === 0
+                  ? `<button type="button" class="add-btn" onclick="updateCartQty(${item.id}, 1)">+ Add</button>`
+                  : `<div class="qty-stepper">
+                      <button type="button" onclick="updateCartQty(${item.id}, -1)">−</button>
+                      <span>${qty}</span>
+                      <button type="button" onclick="updateCartQty(${item.id}, 1)">+</button>
+                    </div>`
+              }
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderCustomerActiveBanner() {
+      const rest = getActiveRestaurant();
+      const cur = rest.settings.currency;
+      const banner = document.getElementById('customer-active-order-banner');
+      const unpaid = rest.orders.filter(o => o.table === selectedTable && !o.paid);
+      if (unpaid.length === 0) {
+        banner.classList.add('hidden');
+        return;
+      }
+      const latest = unpaid[unpaid.length - 1];
+      const pctMap = { Pending: '25%', Preparing: '60%', Ready: '90%', Served: '100%' };
+      banner.classList.remove('hidden');
+      banner.innerHTML = `
+        <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 12px;">
+          <strong>${latest.id} • Prep: <span style="color: var(--brand-text);">${latest.status}</span></strong>
+          <span style="font-weight: 700; color: #475569;">Unpaid: ${cur}${getTableUnpaidSubtotal(selectedTable)}</span>
+        </div>
+        <div class="progress-track">
+          <div class="progress-fill" style="width: ${pctMap[latest.status] || '30%'};"></div>
+        </div>
+      `;
+    }
+
+    function updateCustomerBottomBar() {
+      const rest = getActiveRestaurant();
+      const cur = rest.settings.currency;
+      let count = 0;
+      let subtotal = 0;
+      Object.entries(cart).forEach(([id, qty]) => {
+        const dish = rest.menuItems.find(m => m.id === Number(id));
+        if (dish) {
+          count += qty;
+          subtotal += dish.price * qty;
+        }
+      });
+      document.getElementById('cart-count-badge').textContent = `${count} ${count === 1 ? 'Item' : 'Items'}`;
+      document.getElementById('cart-total-badge').textContent = `${cur}${subtotal}`;
+      document.getElementById('bill-btn-label').textContent = `View Bill (${cur}${getTableUnpaidSubtotal(selectedTable)})`;
+    }
+
+    function openCartModal() {
+      if (Object.keys(cart).length === 0) {
+        showToast('Cart Empty', 'Add dishes to your cart first.');
+        return;
+      }
+      const rest = getActiveRestaurant();
+      document.getElementById('cart-modal-sub').textContent = `${selectedTable} • ${rest.settings.restaurantName}`;
+      renderCartModal();
+      document.getElementById('modal-cart').classList.remove('hidden');
+    }
+
+    function renderCartModal() {
+      const rest = getActiveRestaurant();
+      const cur = rest.settings.currency;
+      const entries = Object.entries(cart);
+      if (entries.length === 0) {
+        closeModal('modal-cart');
+        return;
+      }
+      let subtotal = 0;
+      let maxPrep = 8;
+      document.getElementById('cart-items-body').innerHTML = entries.map(([id, qty]) => {
+        const dish = rest.menuItems.find(m => m.id === Number(id));
+        const line = dish.price * qty;
+        subtotal += line;
+        if (dish.prepMins > maxPrep) maxPrep = dish.prepMins;
+        return `
+          <div style="display: flex; justify-content: space-between; align-items: center; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px; padding: 10px 12px;">
+            <div>
+              <div style="font-size: 13px; font-weight: 800;">${escapeHtml(dish.emoji)} ${escapeHtml(dish.name)}</div>
+              <div style="font-size: 12px; color: #64748b;">${cur}${dish.price} × ${qty}</div>
+            </div>
+            <strong style="font-size: 14px;">${cur}${line}</strong>
+          </div>
+        `;
+      }).join('');
+      document.getElementById('cart-est-time').textContent = `~${maxPrep + 3} mins`;
+      document.getElementById('cart-modal-total').textContent = `${cur}${subtotal}`;
+    }
+
+    function submitCustomerOrder() {
+      const rest = getActiveRestaurant();
+      const items = [];
+      let subtotal = 0;
+      let maxPrep = 8;
+      Object.entries(cart).forEach(([id, qty]) => {
+        const dish = rest.menuItems.find(m => m.id === Number(id));
+        if (dish) {
+          items.push({ id: dish.id, name: dish.name, qty, price: dish.price });
+          subtotal += dish.price * qty;
+          if (dish.prepMins > maxPrep) maxPrep = dish.prepMins;
+        }
+      });
+      if (!items.length) return;
+
+      const order = {
+        id: `ORD-${303 + rest.orders.length}`,
+        table: selectedTable,
+        items,
+        subtotal,
+        status: 'Pending',
+        estMins: maxPrep + 3,
+        time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+        notes: document.getElementById('order-notes').value.trim(),
+        paid: false,
+        paymentMethod: null
+      };
+
+      rest.orders.push(order);
+      cart = {};
+      document.getElementById('order-notes').value = '';
+      closeModal('modal-cart');
+      saveState();
+      renderAll();
+      showToast('Order Sent', `${order.id} for ${selectedTable} sent to Kitchen / Staff.`);
+    }
+
+    function callWaiter() {
+      const time = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+      if (!waiterCalls.some(w => w.table === selectedTable)) {
+        waiterCalls.unshift({ table: selectedTable, time });
+      }
+      renderKdsView();
+      showToast('Waiter Notified', `Call alert sent for ${selectedTable}.`);
+    }
+
+    function dismissWaiterCall(tableName) {
+      waiterCalls = waiterCalls.filter(w => w.table !== tableName);
+      renderKdsView();
+      showToast('Alert Cleared', `Resolved waiter request for ${tableName}.`);
+    }
+
+    function openWifiModal() {
+      const s = getActiveRestaurant().settings;
+      document.getElementById('wifi-ssid-val').textContent = s.wifiSsid;
+      document.getElementById('wifi-pass-val').textContent = s.wifiPass;
+      document.getElementById('modal-wifi').classList.remove('hidden');
+    }
+
+    function copyWifiPassword() {
+      const pass = getActiveRestaurant().settings.wifiPass;
+      copyTextToClipboard(pass);
+      closeModal('modal-wifi');
+      showToast('Wi-Fi Copied', `Password "${pass}" copied.`);
+    }
+
+    function openBillModal() {
+      const rest = getActiveRestaurant();
+      const s = rest.settings;
+      const cur = s.currency;
+      const unpaid = rest.orders.filter(o => o.table === selectedTable && !o.paid);
+      document.getElementById('bill-modal-sub').textContent = `${selectedTable} • ${s.restaurantName}`;
+      const body = document.getElementById('bill-items-body');
+      const payBox = document.getElementById('bill-payment-box');
+
+      if (unpaid.length === 0) {
+        body.innerHTML = `<p style="text-align: center; padding: 18px 8px; font-size: 13px; color: #64748b;">No unpaid orders on <strong>${escapeHtml(selectedTable)}</strong>. Try switching to Table 03 or Table 05.</p>`;
+        payBox.classList.add('hidden');
+      } else {
+        let subtotal = 0;
+        const lines = [];
+        unpaid.forEach(ord => {
+          ord.items.forEach(it => {
+            const amt = it.price * it.qty;
+            subtotal += amt;
+            lines.push(`<div style="display: flex; justify-content: space-between; font-size: 13px; margin-bottom: 6px;"><span>${it.qty}× ${escapeHtml(it.name)}</span><strong>${cur}${amt}</strong></div>`);
+          });
+        });
+        const taxAmt = Math.round(subtotal * (Number(s.taxPct || 0) / 100));
+        const svcAmt = Math.round(subtotal * (Number(s.servicePct || 0) / 100));
+        const total = subtotal + taxAmt + svcAmt;
+
+        body.innerHTML = `
+          <div style="border-bottom: 1px dashed #cbd5e1; padding-bottom: 8px; margin-bottom: 10px;">${lines.join('')}</div>
+          <div style="display: flex; justify-content: space-between; font-size: 12px; color: #64748b; margin-bottom: 4px;"><span>Subtotal</span><span>${cur}${subtotal}</span></div>
+          <div style="display: flex; justify-content: space-between; font-size: 12px; color: #64748b; margin-bottom: 4px;"><span>GST / Tax (${s.taxPct}%)</span><span>${cur}${taxAmt}</span></div>
+          <div style="display: flex; justify-content: space-between; font-size: 12px; color: #64748b; margin-bottom: 8px;"><span>Service Charge (${s.servicePct}%)</span><span>${cur}${svcAmt}</span></div>
+          <div style="display: flex; justify-content: space-between; font-size: 16px; font-weight: 900; border-top: 1px solid #cbd5e1; padding-top: 8px;"><span>Grand Total</span><span>${cur}${total}</span></div>
+        `;
+        payBox.classList.remove('hidden');
+      }
+      document.getElementById('modal-bill').classList.remove('hidden');
+    }
+
+    function processTablePayment(method) {
+      const rest = getActiveRestaurant();
+      rest.orders.forEach(o => {
+        if (o.table === selectedTable && !o.paid) {
+          o.paid = true;
+          o.paymentMethod = method;
+          if (o.status !== 'Served') o.status = 'Served';
+        }
+      });
+      saveState();
+      closeModal('modal-bill');
+      renderAll();
+
+      document.getElementById('review-paid-badge').textContent = `Paid • ${method}`;
+      document.getElementById('google-review-link').href = rest.settings.googleReviewUrl || 'https://search.google.com/local/writereview';
+      renderStarPicker(5);
+      document.getElementById('modal-review').classList.remove('hidden');
+    }
+
+    function renderStarPicker(n) {
+      selectedStars = n;
+      document.getElementById('star-rating-row').innerHTML = [1, 2, 3, 4, 5].map(i =>
+        `<button type="button" style="font-size: 28px; color: ${i <= n ? '#f59e0b' : '#cbd5e1'};" onclick="renderStarPicker(${i})">★</button>`
+      ).join('');
+    }
+
+    function submitFeedback() {
+      const rest = getActiveRestaurant();
+      const comment = document.getElementById('review-comment').value.trim() || 'Great food and service!';
+      rest.reviews.unshift({ table: selectedTable, stars: selectedStars, comment, time: 'Just now' });
+      document.getElementById('review-comment').value = '';
+      saveState();
+      closeModal('modal-review');
+      showToast('Review Saved', `Thank you for your ${selectedStars}-star rating!`);
+    }
+
+    /* =====================================================================
+       KITCHEN / STAFF VIEW (WITH STRICT PAID ORDER PRIVACY & ROLE SPLIT)
+       ===================================================================== */
+    function setKdsFilter(mode) {
+      kdsFilter = mode;
+      document.getElementById('kds-filter-unpaid').className = mode === 'unpaid' ? 'btn-primary' : 'btn-secondary';
+      document.getElementById('kds-filter-unpaid').style.padding = '8px 13px';
+      document.getElementById('kds-filter-unpaid').style.fontSize = '12px';
+      document.getElementById('kds-filter-ready').className = mode === 'ready' ? 'btn-primary' : 'btn-secondary';
+      document.getElementById('kds-filter-ready').style.padding = '8px 13px';
+      document.getElementById('kds-filter-ready').style.fontSize = '12px';
+      renderKdsView();
+    }
+
+    function advanceOrderStatus(orderId) {
+      const rest = getActiveRestaurant();
+      const ord = rest.orders.find(o => o.id === orderId);
+      if (!ord || ord.paid) return;
+      const steps = ['Pending', 'Preparing', 'Ready', 'Served'];
+      const idx = steps.indexOf(ord.status);
+      if (idx >= 0 && idx < steps.length - 1) {
+        ord.status = steps[idx + 1];
+        saveState();
+        renderAll();
+        showToast(`${ord.id} Updated`, `${ord.table} is now "${ord.status}".`);
+      }
+    }
+
+    function staffMarkOrderPaid(orderId) {
+      const rest = getActiveRestaurant();
+      const ord = rest.orders.find(o => o.id === orderId);
+      if (!ord) return;
+      ord.paid = true;
+      ord.paymentMethod = 'Confirmed by Staff';
+      ord.status = 'Served';
+      saveState();
+      renderAll();
+      showToast('Payment Settled', `${ord.id} marked paid and removed from staff active view.`);
+    }
+
+    function renderKdsView() {
+      const rest = getActiveRestaurant();
+      const cur = rest.settings.currency;
+      const staffRole = getEffectiveStaffRole();
+      const canSeePrices = staffRole !== 'KITCHEN';
+      const canSeeWaiterCalls = staffRole !== 'KITCHEN';
+      const canMarkPaid = staffRole === 'CASHIER' || staffRole === 'FULL_STAFF';
+
+      document.getElementById('kds-heading-title').textContent = `${rest.settings.restaurantName} — Kitchen & Staff`;
+      document.getElementById('kds-staff-role-badge').textContent = `Role: ${formatStaffRoleLabel(staffRole)}`;
+
+      // Strict privacy rule: staff never sees paid orders
+      const unpaidOrders = rest.orders.filter(o => !o.paid);
+      const badgeEl = document.getElementById('kds-badge');
+      if (badgeEl) badgeEl.textContent = String(unpaidOrders.length);
+
+      const alertsEl = document.getElementById('kds-waiter-alerts');
+      if (!canSeeWaiterCalls || waiterCalls.length === 0) {
+        alertsEl.classList.add('hidden');
+        alertsEl.innerHTML = '';
+      } else {
+        alertsEl.classList.remove('hidden');
+        alertsEl.innerHTML = waiterCalls.map(w => `
+          <div class="waiter-alert-banner">
+            <div>
+              <strong style="font-size: 14px;">🔔 Waiter Requested — ${escapeHtml(w.table)}</strong>
+              <div style="font-size: 12px;">At ${escapeHtml(w.time)}</div>
+            </div>
+            <button type="button" class="btn-primary" style="padding: 8px 14px; font-size: 12px;" onclick="dismissWaiterCall('${escapeJs(w.table)}')">Acknowledge</button>
+          </div>
+        `).join('');
+      }
+
+      const list = kdsFilter === 'ready'
+        ? unpaidOrders.filter(o => o.status === 'Ready')
+        : unpaidOrders;
+
+      const grid = document.getElementById('kds-orders-grid');
+      if (list.length === 0) {
+        grid.innerHTML = `<div class="card" style="padding: 28px; text-align: center; color: #64748b; font-size: 13px;">No active unpaid tickets in this filter. Paid orders stay private in Owner history.</div>`;
+        return;
+      }
+
+      const badgeMap = { Pending: 'st-pending', Preparing: 'st-preparing', Ready: 'st-ready', Served: 'st-served' };
+      const nextLabel = { Pending: 'Start Preparing →', Preparing: 'Mark Ready ✓', Ready: 'Mark Served 🍽️' };
+
+      grid.innerHTML = list.map(ord => `
+        <div class="card ticket-card">
+          <div>
+            <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; padding-bottom: 10px; border-bottom: 1px solid #e2e8f0;">
+              <div>
+                <div style="font-size: 16px; font-weight: 900;">${escapeHtml(ord.table)} <span style="font-size: 12px; color: #64748b;">#${ord.id}</span></div>
+                <div style="font-size: 12px; color: #64748b;">${ord.time} • ~${ord.estMins}m</div>
+              </div>
+              <span class="status-badge ${badgeMap[ord.status] || 'st-pending'}">${ord.status}</span>
+            </div>
+
+            <div style="margin-top: 12px; display: flex; flex-direction: column; gap: 6px;">
+              ${ord.items.map(it => `
+                <div style="display: flex; justify-content: space-between; font-size: 13px;">
+                  <span><strong style="color: var(--brand-text);">${it.qty}×</strong> ${escapeHtml(it.name)}</span>
+                  ${canSeePrices ? `<span style="color: #64748b;">${cur}${it.price * it.qty}</span>` : ''}
+                </div>
+              `).join('')}
+            </div>
+
+            ${canSeePrices ? `<div style="margin-top: 10px; font-size: 12.5px; font-weight: 800; color: #0f172a;">Order Subtotal: ${cur}${ord.subtotal} (Unpaid)</div>` : ''}
+            ${ord.notes ? `<div style="margin-top: 10px; background: #fffbeb; border: 1px solid #fde68a; border-radius: 10px; padding: 8px 10px; font-size: 12px; color: #78350f;"><strong>Note:</strong> ${escapeHtml(ord.notes)}</div>` : ''}
+          </div>
+
+          <div style="display: flex; flex-direction: column; gap: 8px;">
+            ${ord.status !== 'Served'
+              ? `<button type="button" class="btn-primary" style="width: 100%;" onclick="advanceOrderStatus('${ord.id}')">${nextLabel[ord.status]}</button>`
+              : `<div style="text-align: center; font-size: 12px; font-weight: 700; color: #334155; background: #f1f5f9; padding: 8px; border-radius: 10px;">Served • Awaiting Payment</div>`
+            }
+            ${canMarkPaid
+              ? `<button type="button" class="btn-success" style="width: 100%;" onclick="staffMarkOrderPaid('${ord.id}')">✓ Mark Paid &amp; Close</button>`
+              : ''
+            }
+          </div>
+        </div>
+      `).join('');
+    }
+
+    /* =====================================================================
+       OWNER PANEL: TABLES, MENU, HISTORY, STAFF & SETTINGS
+       ===================================================================== */
+    function switchOwnerTab(tabKey) {
+      currentOwnerTab = tabKey;
+      ['tables', 'menu', 'orders', 'staff', 'branding'].forEach(t => {
+        document.getElementById(`owner-panel-${t}`).classList.toggle('hidden', t !== tabKey);
+        document.getElementById(`otab-${t}`).classList.toggle('active', t === tabKey);
+      });
+      renderOwnerView();
+    }
+
+    function openQuickBrandOwnerModal() {
+      const s = getActiveRestaurant().settings;
+      document.getElementById('quick-rest-name').value = s.restaurantName;
+      document.getElementById('quick-owner-name').value = s.ownerName;
+      document.getElementById('modal-quick-brand-owner').classList.remove('hidden');
+    }
+
+    function saveQuickBrandOwner() {
+      const s = getActiveRestaurant().settings;
+      const rName = document.getElementById('quick-rest-name').value.trim();
+      const oName = document.getElementById('quick-owner-name').value.trim();
+      if (rName) s.restaurantName = rName;
+      if (oName) s.ownerName = oName;
+      saveState();
+      closeModal('modal-quick-brand-owner');
+      renderAll();
+      showToast('Updated', `Restaurant "${s.restaurantName}" & Owner "${s.ownerName}" saved.`);
+    }
+
+    function saveFullSettingsFromTab() {
+      const s = getActiveRestaurant().settings;
+      s.restaurantName = document.getElementById('set-rest-name').value.trim() || s.restaurantName;
+      s.ownerName = document.getElementById('set-owner-name').value.trim() || s.ownerName;
+      s.tagline = document.getElementById('set-rest-tagline').value.trim() || s.tagline;
+      s.themeColor = document.getElementById('set-theme-color').value || 'orange';
+      s.currency = document.getElementById('set-currency').value || '₹';
+      s.taxPct = Math.max(0, Number(document.getElementById('set-tax-pct').value) || 0);
+      s.servicePct = Math.max(0, Number(document.getElementById('set-service-pct').value) || 0);
+      s.baseUrl = document.getElementById('set-base-url').value.trim();
+      s.wifiSsid = document.getElementById('set-wifi-ssid').value.trim() || 'Guest_WiFi';
+      s.wifiPass = document.getElementById('set-wifi-pass').value.trim() || '12345678';
+      s.whatsappNumber = document.getElementById('set-whatsapp-num').value.replace(/\D/g, '');
+      s.googleReviewUrl = document.getElementById('set-google-review-url').value.trim() || 'https://search.google.com/local/writereview';
+      saveState();
+      renderAll();
+      showToast('Settings Saved', 'Restaurant settings updated.');
+    }
+
+    function openTableFormModal(tableId = null) {
+      const rest = getActiveRestaurant();
+      if (tableId) {
+        const t = rest.tables.find(x => x.id === tableId);
+        if (!t) return;
+        document.getElementById('table-modal-title').textContent = `Edit ${t.name}`;
+        document.getElementById('edit-table-id').value = t.id;
+        document.getElementById('table-form-name').value = t.name;
+        document.getElementById('table-form-zone').value = t.zone;
+        document.getElementById('table-form-seats').value = t.seats;
+        document.getElementById('table-form-active').checked = t.active;
+      } else {
+        document.getElementById('table-modal-title').textContent = 'Add Table';
+        document.getElementById('edit-table-id').value = '';
+        document.getElementById('table-form-name').value = '';
+        document.getElementById('table-form-zone').value = 'Main Hall';
+        document.getElementById('table-form-seats').value = 4;
+        document.getElementById('table-form-active').checked = true;
+      }
+      document.getElementById('modal-table-form').classList.remove('hidden');
+    }
+
+    function saveTableForm() {
+      const rest = getActiveRestaurant();
+      const editId = document.getElementById('edit-table-id').value;
+      const name = document.getElementById('table-form-name').value.trim();
+      const zone = document.getElementById('table-form-zone').value.trim() || 'Main Hall';
+      const seats = Math.max(1, Number(document.getElementById('table-form-seats').value) || 4);
+      const active = document.getElementById('table-form-active').checked;
+      if (!name) {
+        showToast('Name Required', 'Please enter a table name.');
+        return;
+      }
+      if (editId) {
+        const tbl = rest.tables.find(x => x.id === editId);
+        if (tbl) {
+          const prev = tbl.name;
+          tbl.name = name;
+          tbl.zone = zone;
+          tbl.seats = seats;
+          tbl.active = active;
+          if (selectedTable === prev) selectedTable = name;
+        }
+        showToast('Table Updated', `${name} updated.`);
+      } else {
+        rest.tables.push({ id: `${rest.id}-t-${Date.now()}`, name, zone, seats, active });
+        showToast('Table Added', `${name} added.`);
+      }
+      saveState();
+      closeModal('modal-table-form');
+      renderAll();
+    }
+
+    function toggleTableActive(tableId) {
+      const rest = getActiveRestaurant();
+      const tbl = rest.tables.find(x => x.id === tableId);
+      if (!tbl) return;
+      tbl.active = !tbl.active;
+      saveState();
+      renderAll();
+      showToast(tbl.name, tbl.active ? 'Table QR Activated' : 'Table QR Paused');
+    }
+
+    function deleteTable(tableId) {
+      const rest = getActiveRestaurant();
+      if (rest.tables.length <= 1) {
+        showToast('At Least One Table', 'Keep at least one table.');
+        return;
+      }
+      rest.tables = rest.tables.filter(x => x.id !== tableId);
+      syncSelectedTableToActiveRestaurant();
+      saveState();
+      renderAll();
+      showToast('Table Deleted', 'Removed table.');
+    }
+
+    function openBulkAddTablesModal() {
+      document.getElementById('modal-bulk-tables').classList.remove('hidden');
+    }
+
+    function executeBulkAddTables() {
+      const rest = getActiveRestaurant();
+      const count = Math.min(20, Math.max(1, Number(document.getElementById('bulk-table-count').value) || 1));
+      const zone = document.getElementById('bulk-table-zone').value.trim() || 'Terrace';
+      const seats = Math.max(1, Number(document.getElementById('bulk-table-seats').value) || 4);
+      let num = rest.tables.length + 1;
+      for (let i = 0; i < count; i++) {
+        let tName = `Table ${String(num + i).padStart(2, '0')}`;
+        while (rest.tables.some(t => t.name.toLowerCase() === tName.toLowerCase())) {
+          num++;
+          tName = `Table ${String(num + i).padStart(2, '0')}`;
+        }
+        rest.tables.push({ id: `${rest.id}-t-${Date.now()}-${i}`, name: tName, zone, seats, active: true });
+      }
+      saveState();
+      closeModal('modal-bulk-tables');
+      renderAll();
+      showToast('Bulk Tables Added', `Added ${count} tables in ${zone}.`);
+    }
+
+    function openQrCardModal(tableName) {
+      const rest = getActiveRestaurant();
+      const tbl = rest.tables.find(t => t.name === tableName) || { name: tableName, zone: 'Main Hall', seats: 4 };
+      activeQrTableName = tbl.name;
+      const link = buildTableDeepLink(rest, tbl.name);
+      document.getElementById('print-card-rest').textContent = rest.settings.restaurantName;
+      document.getElementById('print-card-table').textContent = tbl.name;
+      document.getElementById('print-card-meta').textContent = `${tbl.zone} • ${tbl.seats} Seats`;
+      document.getElementById('print-card-url').textContent = link;
+      document.getElementById('print-card-owner').textContent = `Owner: ${rest.settings.ownerName}`;
+      renderQrIntoTarget(document.getElementById('print-card-qr-box'), tbl.name, 152);
+      document.getElementById('modal-qr-card').classList.remove('hidden');
+    }
+
+    function downloadQrCardPng() {
+      const canvas = document.querySelector('#print-card-qr-box canvas');
+      if (!canvas) return;
+      const a = document.createElement('a');
+      a.download = `${activeQrTableName.replace(/\s+/g, '_')}_QR.png`;
+      a.href = canvas.toDataURL('image/png');
+      a.click();
+      showToast('QR Downloaded', `Saved PNG for ${activeQrTableName}.`);
+    }
+
+    function addNewCategory() {
+      const rest = getActiveRestaurant();
+      const input = document.getElementById('new-category-input');
+      const val = input.value.trim();
+      if (!val) return;
+      if (rest.categories.some(c => c.toLowerCase() === val.toLowerCase())) {
+        showToast('Duplicate Category', `"${val}" already exists.`);
+        return;
+      }
+      rest.categories.push(val);
+      input.value = '';
+      saveState();
+      renderAll();
+      showToast('Category Added', `Added "${val}".`);
+    }
+
+    function deleteCategory(catName) {
+      const rest = getActiveRestaurant();
+      if (rest.categories.length <= 1) {
+        showToast('Keep One Category', 'At least one category must stay.');
+        return;
+      }
+      rest.categories = rest.categories.filter(c => c !== catName);
+      rest.menuItems.forEach(m => {
+        if (m.category === catName) m.category = rest.categories[0];
+      });
+      saveState();
+      renderAll();
+      showToast('Category Removed', `Removed "${catName}".`);
+    }
+
+    function openDishFormModal(dishId = null) {
+      const rest = getActiveRestaurant();
+      const catSel = document.getElementById('dish-form-cat');
+      catSel.innerHTML = rest.categories.map(c => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join('');
+      document.querySelectorAll('.currency-symbol').forEach(el => { el.textContent = rest.settings.currency; });
+
+      if (dishId) {
+        const d = rest.menuItems.find(x => x.id === dishId);
+        if (!d) return;
+        document.getElementById('dish-modal-title').textContent = `Edit ${d.name}`;
+        document.getElementById('edit-dish-id').value = d.id;
+        document.getElementById('dish-form-name').value = d.name;
+        document.getElementById('dish-form-desc').value = d.desc;
+        catSel.value = d.category;
+        document.getElementById('dish-form-price').value = d.price;
+        document.getElementById('dish-form-veg').value = String(d.veg);
+        document.getElementById('dish-form-prep').value = d.prepMins;
+        document.getElementById('dish-form-emoji').value = d.emoji;
+      } else {
+        document.getElementById('dish-modal-title').textContent = 'Add Dish';
+        document.getElementById('edit-dish-id').value = '';
+        document.getElementById('dish-form-name').value = '';
+        document.getElementById('dish-form-desc').value = '';
+        document.getElementById('dish-form-price').value = '';
+        document.getElementById('dish-form-veg').value = 'true';
+        document.getElementById('dish-form-prep').value = 12;
+        document.getElementById('dish-form-emoji').value = '🍛';
+      }
+      document.getElementById('modal-dish-form').classList.remove('hidden');
+    }
+
+    function saveDishForm() {
+      const rest = getActiveRestaurant();
+      const editId = document.getElementById('edit-dish-id').value;
+      const name = document.getElementById('dish-form-name').value.trim();
+      const desc = document.getElementById('dish-form-desc').value.trim() || 'House specialty';
+      const category = document.getElementById('dish-form-cat').value;
+      const price = Number(document.getElementById('dish-form-price').value);
+      const veg = document.getElementById('dish-form-veg').value === 'true';
+      const prepMins = Math.max(1, Number(document.getElementById('dish-form-prep').value) || 12);
+      const emoji = document.getElementById('dish-form-emoji').value.trim() || '🍽️';
+
+      if (!name || !price || price <= 0) {
+        showToast('Invalid Input', 'Enter a valid dish name and price.');
+        return;
+      }
+
+      if (editId) {
+        const d = rest.menuItems.find(x => x.id === Number(editId));
+        if (d) Object.assign(d, { name, desc, category, price, veg, prepMins, emoji });
+        showToast('Dish Updated', `Updated "${name}".`);
+      } else {
+        rest.menuItems.unshift({ id: Date.now(), name, desc, category, price, veg, prepMins, emoji, inStock: true });
+        showToast('Dish Added', `Added "${name}".`);
+      }
+      saveState();
+      closeModal('modal-dish-form');
+      renderAll();
+    }
+
+    function toggleDishStock(dishId) {
+      const rest = getActiveRestaurant();
+      const d = rest.menuItems.find(x => x.id === dishId);
+      if (!d) return;
+      d.inStock = !d.inStock;
+      saveState();
+      renderAll();
+      showToast(d.name, d.inStock ? 'In Stock' : 'Sold Out');
+    }
+
+    function deleteDish(dishId) {
+      const rest = getActiveRestaurant();
+      rest.menuItems = rest.menuItems.filter(x => x.id !== dishId);
+      delete cart[dishId];
+      saveState();
+      renderAll();
+      showToast('Dish Deleted', 'Removed dish.');
+    }
+
+    function openStaffFormModal(staffId = null) {
+      const rest = getActiveRestaurant();
+      if (staffId) {
+        const st = (rest.staffUsers || []).find(s => s.id === staffId);
+        if (!st) return;
+        document.getElementById('staff-modal-title').textContent = `Edit ${st.name}`;
+        document.getElementById('edit-staff-id').value = st.id;
+        document.getElementById('staff-form-name').value = st.name;
+        document.getElementById('staff-form-role').value = st.role;
+        document.getElementById('staff-form-username').value = st.username;
+        document.getElementById('staff-form-password').value = st.password;
+      } else {
+        document.getElementById('staff-modal-title').textContent = 'Create Staff Account';
+        document.getElementById('edit-staff-id').value = '';
+        document.getElementById('staff-form-name').value = '';
+        document.getElementById('staff-form-role').value = 'FULL_STAFF';
+        document.getElementById('staff-form-username').value = '';
+        document.getElementById('staff-form-password').value = 'staff123';
+      }
+      document.getElementById('modal-staff-form').classList.remove('hidden');
+    }
+
+    function saveStaffForm() {
+      const rest = getActiveRestaurant();
+      rest.staffUsers = rest.staffUsers || [];
+      const editId = document.getElementById('edit-staff-id').value;
+      const name = document.getElementById('staff-form-name').value.trim();
+      const role = document.getElementById('staff-form-role').value;
+      const username = document.getElementById('staff-form-username').value.trim();
+      const password = document.getElementById('staff-form-password').value.trim();
+
+      if (!name || !username || !password) {
+        showToast('Fields Required', 'Enter Staff Name, Login ID, and Password.');
+        return;
+      }
+
+      if (editId) {
+        const st = rest.staffUsers.find(s => s.id === editId);
+        if (st) Object.assign(st, { name, role, username, password });
+        showToast('Staff Updated', `Updated ${name}.`);
+      } else {
+        rest.staffUsers.push({ id: `${rest.id}-st-${Date.now()}`, name, role, username, password, active: true });
+        showToast('Staff Created', `Login ID "${username}" created.`);
+      }
+      saveState();
+      closeModal('modal-staff-form');
+      renderAll();
+    }
+
+    function toggleStaffActive(staffId) {
+      const rest = getActiveRestaurant();
+      const st = (rest.staffUsers || []).find(s => s.id === staffId);
+      if (!st) return;
+      st.active = !st.active;
+      saveState();
+      renderAll();
+      showToast(st.username, st.active ? 'Account Active' : 'Account Suspended');
+    }
+
+    function deleteStaff(staffId) {
+      const rest = getActiveRestaurant();
+      rest.staffUsers = (rest.staffUsers || []).filter(s => s.id !== staffId);
+      saveState();
+      renderAll();
+      showToast('Staff Removed', 'Deleted staff account.');
+    }
+
+    function sendWhatsAppReport() {
+      const rest = getActiveRestaurant();
+      const s = rest.settings;
+      const cur = s.currency;
+      const gross = rest.orders.reduce((sum, o) => sum + o.subtotal, 0);
+      const paid = rest.orders.filter(o => o.paid).reduce((sum, o) => sum + o.subtotal, 0);
+      const unpaid = gross - paid;
+
+      const text = [
+        `📊 *${s.restaurantName.toUpperCase()} — DAILY REPORT*`,
+        `👤 Owner: ${s.ownerName}`,
+        `━━━━━━━━━━━━━━━━━━━━`,
+        `🪑 Tables: ${rest.tables.filter(t => t.active).length}/${rest.tables.length} Active`,
+        `🧾 Orders: ${rest.orders.length} Total`,
+        `💰 Gross Sales: ${cur}${gross}`,
+        `✅ Settled / Paid: ${cur}${paid}`,
+        `⏳ Unpaid Due: ${cur}${unpaid}`,
+        `⭐ Reviews: ${rest.reviews.length}`,
+        `━━━━━━━━━━━━━━━━━━━━`,
+        `SmartQR Dine`
+      ].join('\n');
+
+      const phone = (s.whatsappNumber || '').replace(/\D/g, '');
+      const base = phone ? `https://wa.me/${phone}` : 'https://wa.me/';
+      document.getElementById('whatsapp-report-preview').textContent = text;
+      document.getElementById('whatsapp-open-link').href = `${base}?text=${encodeURIComponent(text)}`;
+      document.getElementById('modal-whatsapp').classList.remove('hidden');
+    }
+
+    function copyWhatsAppReport() {
+      copyTextToClipboard(document.getElementById('whatsapp-report-preview').textContent);
+      showToast('Report Copied', 'Daily WhatsApp report copied.');
+    }
+
+    function renderOwnerView() {
+      const rest = getActiveRestaurant();
+      const s = rest.settings;
+      const cur = s.currency;
+
+      document.getElementById('owner-welcome-line').innerHTML = `Managing <strong>${escapeHtml(s.restaurantName)}</strong> • Owner: <strong>${escapeHtml(s.ownerName)}</strong>`;
+      document.getElementById('owner-table-count-pill').textContent = String(rest.tables.length);
+
+      const gross = rest.orders.reduce((sum, o) => sum + o.subtotal, 0);
+      const paid = rest.orders.filter(o => o.paid).reduce((sum, o) => sum + o.subtotal, 0);
+      const unpaidCount = rest.orders.filter(o => !o.paid).length;
+      const activeTables = rest.tables.filter(t => t.active).length;
+
+      document.getElementById('owner-kpi-grid').innerHTML = `
+        <div class="card kpi-card">
+          <div class="kpi-label">Settled Revenue</div>
+          <div class="kpi-value">${cur}${paid}</div>
+          <div class="kpi-hint">${cur}${gross} gross orders</div>
+        </div>
+        <div class="card kpi-card">
+          <div class="kpi-label">Unpaid Open Bills</div>
+          <div class="kpi-value">${unpaidCount}</div>
+          <div class="kpi-hint">${rest.orders.length} total orders</div>
+        </div>
+        <div class="card kpi-card">
+          <div class="kpi-label">Active QR Tables</div>
+          <div class="kpi-value">${activeTables} / ${rest.tables.length}</div>
+          <div class="kpi-hint">Deep-link QR ready</div>
+        </div>
+        <div class="card kpi-card">
+          <div class="kpi-label">Tax + Service</div>
+          <div class="kpi-value">${s.taxPct}% + ${s.servicePct}%</div>
+          <div class="kpi-hint">Customer bill breakdown</div>
+        </div>
+      `;
+
+      // Tables Grid
+      const tGrid = document.getElementById('owner-tables-grid');
+      tGrid.innerHTML = rest.tables.map(tbl => {
+        const due = getTableUnpaidSubtotal(tbl.name);
+        return `
+          <div class="card ticket-card table-card ${!tbl.active ? 'paused' : ''}">
+            <div style="display: flex; justify-content: space-between; gap: 12px;">
+              <div>
+                <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+                  <strong style="font-size: 16px;">${escapeHtml(tbl.name)}</strong>
+                  <span class="status-badge ${tbl.active ? 'st-ready' : 'st-served'}">${tbl.active ? 'Active' : 'Paused'}</span>
+                </div>
+                <div style="font-size: 12px; color: #64748b; margin-top: 2px;">${escapeHtml(tbl.zone)} • ${tbl.seats} Seats</div>
+                <div style="font-size: 12px; font-weight: 700; color: ${due > 0 ? 'var(--brand-text)' : '#64748b'}; margin-top: 8px;">
+                  ${due > 0 ? `Open Bill: ${cur}${due}` : 'Available'}
+                </div>
+              </div>
+              <div id="owner-qr-${tbl.id}" class="table-qr-thumb" title="Open QR Tent Card" onclick="openQrCardModal('${escapeJs(tbl.name)}')"></div>
+            </div>
+            <div style="display: flex; flex-wrap: wrap; gap: 6px; padding-top: 10px; border-top: 1px solid #e2e8f0;">
+              <button type="button" class="btn-secondary" style="padding: 6px 10px;" onclick="openQrCardModal('${escapeJs(tbl.name)}')">QR Card</button>
+              <button type="button" class="btn-secondary" style="padding: 6px 10px;" onclick="toggleTableActive('${tbl.id}')">${tbl.active ? 'Pause' : 'Enable'}</button>
+              <button type="button" class="btn-secondary" style="padding: 6px 10px;" onclick="openTableFormModal('${tbl.id}')">Edit</button>
+              <button type="button" class="btn-danger-soft" onclick="deleteTable('${tbl.id}')">Delete</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      rest.tables.forEach(tbl => {
+        renderQrIntoTarget(document.getElementById(`owner-qr-${tbl.id}`), tbl.name, 56);
+      });
+
+      // Categories & Dishes
+      document.getElementById('owner-categories-pills').innerHTML = rest.categories.map(cat => `
+        <span style="display: inline-flex; align-items: center; gap: 8px; background: #f1f5f9; border: 1px solid #cbd5e1; border-radius: 999px; padding: 6px 12px; font-size: 12px; font-weight: 700;">
+          <span>${escapeHtml(cat)}</span>
+          <button type="button" style="color: #dc2626; font-weight: 800;" onclick="deleteCategory('${escapeJs(cat)}')">✕</button>
+        </span>
+      `).join('');
+
+      document.getElementById('owner-dish-total').textContent = String(rest.menuItems.length);
+      document.getElementById('owner-dishes-list').innerHTML = rest.menuItems.map(item => `
+        <div style="padding: 12px 18px; border-bottom: 1px solid #f1f5f9; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;">
+          <div>
+            <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+              <span>${escapeHtml(item.emoji)}</span>
+              <strong style="font-size: 14px;">${escapeHtml(item.name)}</strong>
+              <span class="status-badge st-served">${escapeHtml(item.category)}</span>
+            </div>
+            <div style="font-size: 12px; color: #64748b; margin-top: 2px;">${cur}${item.price} • ~${item.prepMins}m • ${escapeHtml(item.desc)}</div>
+          </div>
+          <div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap;">
+            <button type="button" class="status-badge ${item.inStock ? 'st-ready' : 'st-pending'}" onclick="toggleDishStock(${item.id})">
+              ${item.inStock ? '● In Stock' : '○ Sold Out'}
+            </button>
+            <button type="button" class="btn-secondary" style="padding: 6px 10px;" onclick="openDishFormModal(${item.id})">Edit</button>
+            <button type="button" class="btn-danger-soft" onclick="deleteDish(${item.id})">Delete</button>
+          </div>
+        </div>
+      `).join('');
+
+      // Active & Settled Orders History (Owner only)
+      document.getElementById('owner-orders-list').innerHTML = [...rest.orders].reverse().map(ord => `
+        <div style="border: 1px solid #e2e8f0; background: #f8fafc; border-radius: 14px; padding: 12px 14px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;">
+          <div>
+            <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+              <strong style="font-size: 14px;">${escapeHtml(ord.id)} • ${escapeHtml(ord.table)}</strong>
+              <span class="status-badge ${ord.paid ? 'st-ready' : 'st-pending'}">${ord.paid ? `Paid (${ord.paymentMethod || 'Settled'})` : `Unpaid • ${ord.status}`}</span>
+            </div>
+            <div style="font-size: 12px; color: #64748b; margin-top: 3px;">
+              ${ord.time} — ${ord.items.map(i => `${i.qty}× ${i.name}`).join(', ')}
+            </div>
+          </div>
+          <strong style="font-size: 15px;">${cur}${ord.subtotal}</strong>
+        </div>
+      `).join('');
+
+      // Staff Accounts Grid
+      const stGrid = document.getElementById('owner-staff-grid');
+      stGrid.innerHTML = (rest.staffUsers || []).map(st => `
+        <div class="card ticket-card">
+          <div>
+            <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px;">
+              <strong style="font-size: 15px;">${escapeHtml(st.name)}</strong>
+              <span class="status-badge ${st.active ? 'st-ready' : 'st-served'}">${st.active ? 'Active' : 'Suspended'}</span>
+            </div>
+            <div style="font-size: 12px; color: var(--brand-text); font-weight: 700; margin-top: 3px;">${formatStaffRoleLabel(st.role)}</div>
+            <div class="cred-box" style="margin-top: 10px;">
+              <div>ID: <code>${escapeHtml(st.username)}</code> • Pass: <code>${escapeHtml(st.password)}</code></div>
+            </div>
+          </div>
+          <div style="display: flex; gap: 6px; flex-wrap: wrap;">
+            <button type="button" class="btn-secondary" style="padding: 6px 10px;" onclick="openStaffFormModal('${st.id}')">Edit</button>
+            <button type="button" class="btn-secondary" style="padding: 6px 10px;" onclick="toggleStaffActive('${st.id}')">${st.active ? 'Suspend' : 'Activate'}</button>
+            <button type="button" class="btn-danger-soft" onclick="deleteStaff('${st.id}')">Delete</button>
+          </div>
+        </div>
+      `).join('');
+
+      // Settings Inputs
+      document.getElementById('set-rest-name').value = s.restaurantName;
+      document.getElementById('set-owner-name').value = s.ownerName;
+      document.getElementById('set-rest-tagline').value = s.tagline;
+      document.getElementById('set-theme-color').value = s.themeColor;
+      document.getElementById('set-currency').value = s.currency;
+      document.getElementById('set-tax-pct').value = s.taxPct;
+      document.getElementById('set-service-pct').value = s.servicePct;
+      document.getElementById('set-base-url').value = s.baseUrl || '';
+      document.getElementById('set-wifi-ssid').value = s.wifiSsid;
+      document.getElementById('set-wifi-pass').value = s.wifiPass;
+      document.getElementById('set-whatsapp-num').value = s.whatsappNumber;
+      document.getElementById('set-google-review-url').value = s.googleReviewUrl;
+    }
+
+    /* =====================================================================
+       SYSTEM OPERATOR / SUPER ADMIN LOGIC
+       ===================================================================== */
+    function switchOperatorTab(tabKey) {
+      currentOperatorTab = tabKey;
+      ['restaurants', 'global'].forEach(t => {
+        document.getElementById(`operator-panel-${t}`).classList.toggle('hidden', t !== tabKey);
+        document.getElementById(`optab-${t}`).classList.toggle('active', t === tabKey);
+      });
+      renderOperatorView();
+    }
+
+    function openRestaurantFormModal(restId = null) {
+      if (restId) {
+        const r = state.restaurants.find(x => x.id === restId);
+        if (!r) return;
+        document.getElementById('rest-modal-title').textContent = `Edit ${r.settings.restaurantName}`;
+        document.getElementById('edit-rest-id').value = r.id;
+        document.getElementById('rest-form-name').value = r.settings.restaurantName;
+        document.getElementById('rest-form-owner').value = r.settings.ownerName;
+        document.getElementById('rest-form-slug').value = r.slug;
+        document.getElementById('rest-form-user').value = r.ownerUser;
+        document.getElementById('rest-form-pass').value = r.ownerPass;
+        document.getElementById('rest-form-currency').value = r.settings.currency;
+        document.getElementById('rest-form-theme').value = r.settings.themeColor;
+      } else {
+        document.getElementById('rest-modal-title').textContent = 'Add Restaurant & Owner Login';
+        document.getElementById('edit-rest-id').value = '';
+        document.getElementById('rest-form-name').value = '';
+        document.getElementById('rest-form-owner').value = '';
+        document.getElementById('rest-form-slug').value = '';
+        document.getElementById('rest-form-user').value = '';
+        document.getElementById('rest-form-pass').value = 'owner123';
+        document.getElementById('rest-form-currency').value = '₹';
+        document.getElementById('rest-form-theme').value = 'emerald';
+      }
+      document.getElementById('modal-restaurant-form').classList.remove('hidden');
+    }
+
+    function saveRestaurantForm() {
+      const editId = document.getElementById('edit-rest-id').value;
+      const name = document.getElementById('rest-form-name').value.trim();
+      const owner = document.getElementById('rest-form-owner').value.trim() || 'Restaurant Owner';
+      const rawSlug = document.getElementById('rest-form-slug').value.trim();
+      const slug = (rawSlug || name).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || `outlet-${Date.now()}`;
+      const ownerUser = document.getElementById('rest-form-user').value.trim() || `${slug.replace(/-/g, '_')}_owner`;
+      const ownerPass = document.getElementById('rest-form-pass').value.trim() || 'owner123';
+      const currency = document.getElementById('rest-form-currency').value || '₹';
+      const theme = document.getElementById('rest-form-theme').value || 'orange';
+
+      if (!name) {
+        showToast('Name Required', 'Enter a restaurant name.');
+        return;
+      }
+
+      if (editId) {
+        const r = state.restaurants.find(x => x.id === editId);
+        if (r) {
+          r.slug = slug;
+          r.ownerUser = ownerUser;
+          r.ownerPass = ownerPass;
+          r.settings.restaurantName = name;
+          r.settings.ownerName = owner;
+          r.settings.currency = currency;
+          r.settings.themeColor = theme;
+        }
+        showToast('Restaurant Updated', `Updated ${name}.`);
+      } else {
+        const newRest = createSampleRestaurant(`rest-${Date.now()}`, slug, name, owner, ownerUser, ownerPass, currency, theme);
+        state.restaurants.push(newRest);
+        state.activeRestaurantId = newRest.id;
+        syncSelectedTableToActiveRestaurant();
+        showToast('Restaurant Created', `Added ${name} with Owner ID "${ownerUser}".`);
+      }
+
+      saveState();
+      closeModal('modal-restaurant-form');
+      renderAll();
+    }
+
+    function deleteRestaurant(restId) {
+      if (state.restaurants.length <= 1) {
+        showToast('At Least One Restaurant', 'Keep at least one restaurant.');
+        return;
+      }
+      state.restaurants = state.restaurants.filter(r => r.id !== restId);
+      if (state.activeRestaurantId === restId) {
+        state.activeRestaurantId = state.restaurants[0].id;
+        syncSelectedTableToActiveRestaurant();
+      }
+      saveState();
+      renderAll();
+      showToast('Restaurant Deleted', 'Removed outlet.');
+    }
+
+    function pushGlobalSystemUpdate() {
+      state.operator.layoutPreset = document.getElementById('global-layout-preset').value;
+      state.operator.darkHeader = document.getElementById('global-dark-header').checked;
+      state.operator.guestToolsEnabled = document.getElementById('global-guest-tools').checked;
+      state.operator.digitalBillEnabled = document.getElementById('global-digital-bill').checked;
+      state.operator.versionTag = document.getElementById('global-version-tag').value.trim() || 'v2.5 LIVE';
+      state.operator.broadcastMessage = document.getElementById('global-broadcast-msg').value.trim() || state.operator.broadcastMessage;
+      saveState();
+      renderAll();
+      showToast('Global Update Pushed', `Broadcast ${state.operator.versionTag} is now live.`);
+    }
+
+    function renderOperatorView() {
+      const totalOrders = state.restaurants.reduce((s, r) => s + r.orders.length, 0);
+      const totalTables = state.restaurants.reduce((s, r) => s + r.tables.length, 0);
+
+      document.getElementById('operator-kpi-grid').innerHTML = `
+        <div class="card kpi-card">
+          <div class="kpi-label">Total Restaurants</div>
+          <div class="kpi-value">${state.restaurants.length}</div>
+          <div class="kpi-hint">Multi-tenant outlets</div>
+        </div>
+        <div class="card kpi-card">
+          <div class="kpi-label">Total QR Tables</div>
+          <div class="kpi-value">${totalTables}</div>
+          <div class="kpi-hint">Across all outlets</div>
+        </div>
+        <div class="card kpi-card">
+          <div class="kpi-label">Platform Orders</div>
+          <div class="kpi-value">${totalOrders}</div>
+          <div class="kpi-hint">Live &amp; settled</div>
+        </div>
+        <div class="card kpi-card">
+          <div class="kpi-label">System Build</div>
+          <div class="kpi-value">${escapeHtml(state.operator.versionTag)}</div>
+          <div class="kpi-hint">Preset: ${escapeHtml(state.operator.layoutPreset)}</div>
+        </div>
+      `;
+
+      const rGrid = document.getElementById('operator-restaurants-grid');
+      rGrid.innerHTML = state.restaurants.map(r => {
+        const isCurrent = r.id === state.activeRestaurantId;
+        return `
+          <div class="card ticket-card">
+            <div>
+              <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 8px;">
+                <div>
+                  <strong style="font-size: 16px;">${escapeHtml(r.settings.restaurantName)}</strong>
+                  <div style="font-size: 12px; color: #64748b;">Owner: <strong>${escapeHtml(r.settings.ownerName)}</strong> • Slug: <code>${escapeHtml(r.slug)}</code></div>
+                </div>
+                ${isCurrent ? `<span class="status-badge st-ready">Active</span>` : ''}
+              </div>
+
+              <div class="cred-box" style="margin-top: 12px;">
+                <div>
+                  <div>Owner ID: <code>${escapeHtml(r.ownerUser)}</code></div>
+                  <div>Password: <code>${escapeHtml(r.ownerPass)}</code></div>
+                </div>
+                <button type="button" class="btn-secondary" style="padding: 5px 10px;" onclick="quickDemoLogin('${escapeJs(r.ownerUser)}', '${escapeJs(r.ownerPass)}')">Login as Owner</button>
+              </div>
+            </div>
+
+            <div style="display: flex; flex-wrap: wrap; gap: 6px; padding-top: 10px; border-top: 1px solid #e2e8f0;">
+              <button type="button" class="btn-primary" style="padding: 7px 11px;" onclick="switchActiveRestaurant('${r.id}'); switchRole('customer');">Open Menu</button>
+              <button type="button" class="btn-secondary" style="padding: 7px 11px;" onclick="openRestaurantFormModal('${r.id}')">Edit</button>
+              <button type="button" class="btn-danger-soft" onclick="deleteRestaurant('${r.id}')">Delete</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      document.getElementById('global-layout-preset').value = state.operator.layoutPreset;
+      document.getElementById('global-dark-header').checked = Boolean(state.operator.darkHeader);
+      document.getElementById('global-guest-tools').checked = Boolean(state.operator.guestToolsEnabled);
+      document.getElementById('global-digital-bill').checked = Boolean(state.operator.digitalBillEnabled);
+      document.getElementById('global-version-tag').value = state.operator.versionTag;
+      document.getElementById('global-broadcast-msg').value = state.operator.broadcastMessage;
+    }
+
+    /* =====================================================================
+       MODAL, CLIPBOARD, TOAST & MASTER RENDER
+       ===================================================================== */
+    function closeModal(id) {
+      const el = document.getElementById(id);
+      if (el) el.classList.add('hidden');
+    }
+
+    function copyTextToClipboard(text) {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      document.body.removeChild(ta);
+    }
+
+    let toastTimer = null;
+    function showToast(title, msg) {
+      const el = document.getElementById('toast-banner');
+      document.getElementById('toast-title').textContent = title;
+      document.getElementById('toast-msg').textContent = msg;
+      el.classList.remove('hidden');
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => hideToast(), 3200);
+    }
+
+    function hideToast() {
+      document.getElementById('toast-banner').classList.add('hidden');
+    }
+
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function escapeJs(str) {
+      return String(str || '').replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+    }
+
+    function renderAll() {
+      const rest = getActiveRestaurant();
+      applyTheme(rest.settings.themeColor);
+
+      // Layout preset classes
+      document.body.classList.remove('layout-modern', 'layout-classic', 'layout-compact');
+      document.body.classList.add(`layout-${state.operator.layoutPreset || 'modern'}`);
+      document.getElementById('app-header').classList.toggle('dark-header', Boolean(state.operator.darkHeader));
+
+      // Broadcast bar & session status
+      document.getElementById('broadcast-version-pill').textContent = state.operator.versionTag;
+      document.getElementById('broadcast-message-text').textContent = state.operator.broadcastMessage;
+
+      const sessionPill = document.getElementById('active-session-pill');
+      if (qrScanLockedMode) {
+        sessionPill.innerHTML = `QR Scan Mode (${escapeHtml(selectedTable)}) • <button type="button" style="color: #fde047; font-weight: 800; text-decoration: underline;" onclick="exitQrScanMode()">Show Full Role Bar</button>`;
+      } else if (sessionUser) {
+        const extra = sessionUser.kind === 'STAFF' ? ` • ${formatStaffRoleLabel(sessionUser.staffRole)}` : '';
+        sessionPill.innerHTML = `Signed in: <strong>${escapeHtml(sessionUser.name)}</strong> (${sessionUser.kind}${extra}) • <button type="button" style="color: #fca5a5; font-weight: 800; text-decoration: underline;" onclick="signOutToGuest()">Sign Out</button>`;
+      } else {
+        sessionPill.textContent = 'Session: Open Prototype (All Tabs Accessible)';
+      }
+
+      // Header restaurant switcher & role visibility
+      const restSelect = document.getElementById('active-restaurant-select');
+      restSelect.innerHTML = state.restaurants.map(r =>
+        `<option value="${escapeHtml(r.id)}" ${r.id === rest.id ? 'selected' : ''}>🏪 ${escapeHtml(r.settings.restaurantName)}</option>`
+      ).join('');
+
+      document.getElementById('header-restaurant-switcher').classList.toggle('hidden', qrScanLockedMode);
+      document.getElementById('role-nav-bar').classList.toggle('hidden', qrScanLockedMode);
+      document.getElementById('auth-action-label').textContent = sessionUser ? sessionUser.username : 'Login / Roles';
+
+      document.getElementById('top-brand-name').textContent = rest.settings.restaurantName;
+      document.getElementById('top-owner-badge').textContent = `Owner: ${rest.settings.ownerName}`;
+      document.getElementById('top-brand-sub').textContent = `${rest.settings.tagline} • Active: ${selectedTable}`;
+
+      // Make sure active section matches currentRole
+      ['customer', 'kitchen', 'owner', 'operator'].forEach(r => {
+        document.getElementById(`view-${r}`).classList.toggle('hidden', r !== currentRole);
+        document.getElementById(`tab-${r}`).classList.toggle('active', r === currentRole);
+      });
+
+      renderCustomerView();
+      renderKdsView();
+      renderOwnerView();
+      renderOperatorView();
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      syncSelectedTableToActiveRestaurant();
+      applyUrlDeepLinkIfPresent();
+      renderAll();
+    });
+  </script>
+</body>
+</html>
